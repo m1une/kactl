@@ -10,9 +10,11 @@ typedef vector<pii> vpi;
 typedef vector<vpi> graph;
 
 struct LCA {
+	static pii rangeMin(pii a, pii b) { return min(a, b); }
+
 	vi time;
 	vector<ll> dist;
-	RMQ<pii> rmq;
+	SparseTable<pii, rangeMin> rmq;
 
 	LCA(graph& C) : time(sz(C), -99), dist(sz(C)), rmq(dfs(C)) {}
 
