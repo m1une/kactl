@@ -1,6 +1,6 @@
 #include "../utilities/template.h"
 
-#include "../../content/data-structures/RMQ.h"
+#include "../../content/data-structures/SparseTable.h"
 
 int rangeMin(int a, int b) { return min(a, b); }
 

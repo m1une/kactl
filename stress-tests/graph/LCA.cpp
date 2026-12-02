@@ -3,7 +3,7 @@
 
 #include "../../content/graph/LCA.h"
 #include "../../content/graph/BinaryLifting.h"
-#include "../../content/data-structures/RMQ.h"
+#include "../../content/data-structures/SparseTable.h"
 
 namespace old {
 typedef vector<pii> vpi;

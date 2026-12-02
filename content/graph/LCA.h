@@ -11,7 +11,7 @@
  */
 #pragma once
 
-#include "../data-structures/RMQ.h"
+#include "../data-structures/SparseTable.h"
 
 struct LCA {
 	static int rangeMin(int a, int b) { return min(a, b); }
