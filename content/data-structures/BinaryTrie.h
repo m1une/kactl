@@ -16,8 +16,13 @@ struct BinaryTrie {
 	struct Node {
 		Node* nxt[2]{};
 		ll cnt = 0;
+		~Node() { delete nxt[0]; delete nxt[1]; }
 	};
 	Node* root = new Node;
+	BinaryTrie() = default;
+	BinaryTrie(const BinaryTrie&) = delete;
+	BinaryTrie& operator=(const BinaryTrie&) = delete;
+	~BinaryTrie() { delete root; }
 
 	void add(T x, ll d = 1) {
 		Node* cur = root;
