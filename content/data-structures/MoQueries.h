@@ -8,7 +8,7 @@
  * The callbacks add/remove an index at the left or right end, and calc returns
  * the answer for the current interval.
  * If values are on tree edges, change \texttt{step} to add/remove the edge
- * $(a, c)$ and remove the initial \texttt{add_l} call (but keep \texttt{in}).
+ * $(a, c)$ and remove the initial \texttt{add\_l} call (but keep \texttt{in}).
  * Time: O(N \sqrt Q)
  * Status: stress-tested
  */

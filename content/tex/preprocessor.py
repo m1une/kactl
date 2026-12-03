@@ -192,6 +192,24 @@ def processraw(caption, instream, outstream, listingslang = 'raw'):
     except:
         print(r"\kactlerror{Could not read source.}", file=outstream)
 
+def processverbatim(caption, instream, outstream):
+    try:
+        source = instream.read().strip()
+        addref(caption, outstream)
+        print(r"\rightcaption{%d lines}" % len(source.split("\n")), file=outstream)
+        # A Verbatim environment cannot be split between multicolumn columns.
+        # Blank-line-separated blocks keep source newlines while allowing the
+        # document to choose a column break between blocks.
+        for index, block in enumerate(source.split("\n\n")):
+            options = r"breaklines=true,breakanywhere=true,fontsize=\footnotesize"
+            if index == 0:
+                options += r",frame=topline"
+            print(r"\begin{Verbatim}[%s]" % options, file=outstream)
+            print(block, file=outstream)
+            print(r"\end{Verbatim}", file=outstream)
+    except:
+        print(r"\kactlerror{Could not read source.}", file=outstream)
+
 def parse_include(line):
     line = line.strip()
     if line.startswith("#include"):
@@ -276,6 +294,8 @@ def main():
             processraw(caption, instream, outstream) # PostScript was added in listings v1.4
         elif language == "raw":
             processraw(caption, instream, outstream)
+        elif language == "text":
+            processverbatim(caption, instream, outstream)
         elif language == "rawcpp":
             processraw(caption, instream, outstream, 'C++')
         elif language == "sh":

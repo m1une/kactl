@@ -4,7 +4,7 @@
  * License: CC0
  * Source: folklore
  * Description: A multiset of strings over an alphabet of consecutive characters.
- * `count(s)` returns the multiplicity of $s$, and `count_prefix(s)` returns the
+ * `count(s)` returns the multiplicity of $s$, and `count\_prefix(s)` returns the
  * number of stored strings having $s$ as a prefix. Multiplicities must remain non-negative.
  * Usage: Trie<> trie; trie.add(s); trie.count(s); trie.count_prefix(prefix);
  * Time: $O(|s|)$ per operation.
