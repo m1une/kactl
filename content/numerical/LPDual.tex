@@ -1,0 +1,102 @@
+\begingroup
+\small
+
+\subsection{線形計画問題の双対}
+\[
+\begin{array}{cc}
+    \min c^Tx & \max b^Ty\\
+    Ax\geq b & A^Ty\leq c\\
+    x\geq 0 & y\geq 0
+\end{array}
+\qquad
+\begin{array}{cc}
+    \min c^Tx & \max b^Ty\\
+    Ax=b & A^Ty=c\\
+    x:\text{自由} & y:\text{自由}
+\end{array}
+\]
+
+\textbf{ラグランジュ双対}
+\[
+\begin{aligned}
+    &\min_{x\in X} f(x)\\
+    &\text{s.t. }g(x)\leq 0,\ h(x)=0
+\end{aligned}
+\]
+\[
+    L(x,\lambda,\mu)
+    =f(x)+\lambda^Tg(x)+\mu^Th(x).
+\]
+\[
+    \max_{\lambda\geq 0,\ \mu}
+    \inf_{x\in X} L(x,\lambda,\mu).
+\]
+
+\textbf{最小費用流の双対}
+
+$b_v$：供給量，$U_e$：容量，$c_e$：費用．
+\[
+\begin{aligned}
+    \min\ &\sum_e c_ex_e\\
+    \text{s.t. }&
+    \sum_{e\in\delta^+(v)}x_e
+    -\sum_{e\in\delta^-(v)}x_e=b_v,\\
+    &0\leq x_e\leq U_e.
+\end{aligned}
+\]
+\[
+\begin{aligned}
+    L(x,p)
+    &=\sum_e c_ex_e\\
+    &+\sum_v p_v
+    \left(
+        b_v-\sum_{e\in\delta^+(v)}x_e
+           +\sum_{e\in\delta^-(v)}x_e
+    \right)\\
+    &=\sum_v b_vp_v
+      +\sum_{e=(u,v)}(c_e-p_u+p_v)x_e.
+\end{aligned}
+\]
+$\bar c_e=c_e-p_u+p_v$ とおくと，
+\[
+\begin{aligned}
+    &\inf_{0\leq x\leq U} L(x,p)\\
+    &=\sum_v b_vp_v
+      +\sum_e\inf_{0\leq x_e\leq U_e}
+        \bar c_ex_e\\
+    &=\sum_v b_vp_v
+      +\sum_e\min(0,U_e\bar c_e)\\
+    &=\sum_v b_vp_v
+      +\sum_e U_e\min(0,\bar c_e).
+\end{aligned}
+\]
+従って双対問題は
+\[
+    \max_p
+    \left\{
+        \sum_v b_vp_v
+        -\sum_{e=(u,v)}
+        U_e\max(0,p_u-p_v-c_e)
+    \right\}.
+\]
+
+LPとして表すと，
+\[
+\begin{aligned}
+    \max\ &\sum_v b_vp_v-\sum_e U_ez_e\\
+    \text{s.t. }&p_u-p_v-z_e\leq c_e
+        \quad(e=(u,v)),\\
+    &z_e\geq 0.
+\end{aligned}
+\]
+
+全辺の容量が無限の場合：
+\[
+\begin{aligned}
+    \max\ &\sum_v b_vp_v\\
+    \text{s.t. }&p_u-p_v\leq c_e
+        \quad(e=(u,v)).
+\end{aligned}
+\]
+
+\endgroup
