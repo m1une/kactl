@@ -1,6 +1,8 @@
 #include "../utilities/template.h"
 
-#include "../../content/data-structures/RMQ.h"
+#include "../../content/data-structures/SparseTable.h"
+
+int rangeMin(int a, int b) { return min(a, b); }
 
 int main() {
 	srand(2);
@@ -8,7 +10,7 @@ int main() {
 		vi v(N);
 		rep(i,0,N) v[i] = i;
 		random_shuffle(all(v));
-		RMQ<int> rmq(v);
+		SparseTable<int, rangeMin> rmq(v);
 		rep(i,0,N) rep(j,i+1,N+1) {
 			int m = rmq.query(i,j);
 			int n = 1 << 29;

@@ -1,0 +1,65 @@
+\begingroup
+\small
+\subsection{ラグランジュ反転公式}
+
+形式的冪級数 $F(x)$ が
+\[
+    F(x)=x\phi(F(x))
+\]
+を満たすとする。
+ただし $F(0)=0,\ \phi(0)\neq 0$ とする。
+
+$n>0$ に対して、
+\[
+    [x^n]F(x)
+    =\frac{1}{n}[t^{n-1}]\phi(t)^n.
+\]
+
+一般に、非負整数 $k$ に対して、
+\[
+    \boxed{
+    [x^n]F(x)^k
+    =\frac{k}{n}[t^{n-k}]\phi(t)^n
+    }
+\]
+
+\textbf{Lagrange--B\"urmannの公式：}
+\[
+    [x^n]H(F(x))
+    =\frac{1}{n}[t^{n-1}]H'(t)\phi(t)^n.
+\]
+
+\textbf{合成逆元：}
+
+$f(0)=0,\ f'(0)\neq 0$ とし、
+$g$ を $f$ の合成逆元
+（$f(g(x))=x$）とする。
+\[
+    [x^n]g(x)^k
+    =\frac{k}{n}[t^{n-k}]
+        \left(\frac{t}{f(t)}\right)^n.
+\]
+
+\textbf{適用例：}
+
+根付きラベル付き木：
+\[
+    F=xe^F,\quad
+    [x^n]F=\frac{n^{n-1}}{n!}.
+\]
+
+Catalan数：
+\[
+    F=x(1+F)^2,\quad
+    [x^n]F=\frac{1}{n+1}\binom{2n}{n}.
+\]
+
+一般化Catalan数：
+\[
+    F=x(1+F)^d,\quad
+    [x^n]F=\frac{1}{n}\binom{dn}{n-1}.
+\]
+
+素数 $p$ を法とする場合、
+$n$ による除算には $n\not\equiv 0\pmod p$ が必要。
+\endgroup

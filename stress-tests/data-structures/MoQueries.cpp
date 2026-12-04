@@ -1,6 +1,6 @@
 #include "../utilities/template.h"
 
-// #include "../../content/data-structures/MoQueries.h"
+#include "../../content/data-structures/MoQueries.h"
 
 int curL = 0, curR = 0, ops = 0;
 void add(int ind, int end) {
@@ -25,28 +25,14 @@ void del(int ind, int end) {
 int calc() {
 	return curL == curR ? -1 : curL + (curR - curL) * 10;
 }
-
-int blk; // ~N/sqrt(Q)
-vi mo(vector<pii> Q) {
-	int L = 0, R = 0;
-	vi s(sz(Q)), res = s;
-#define K(x) pii(x.first/blk, x.second ^ -(x.first/blk & 1))
-	iota(all(s), 0);
-	sort(all(s), [&](int s, int t){ return K(Q[s]) < K(Q[t]); });
-	for (int qi : s) {
-		pii q = Q[qi];
-		while (L > q.first) add(--L, 0);
-		while (R < q.second) add(R++, 1);
-		while (L < q.first) del(L++, 0);
-		while (R > q.second) del(--R, 1);
-		res[qi] = calc();
-	}
-	return res;
-}
+void add_l(int i) { add(i, 0); }
+void add_r(int i) { add(i, 1); }
+void del_l(int i) { del(i, 0); }
+void del_r(int i) { del(i, 1); }
 
 void test(int n, int q) {
 	curL = curR = ops = 0;
-	blk = max((int)(n / sqrt(max(q, 1))), 1);
+	int blk = max((int)(n / sqrt(max(q, 1))), 1);
 	vector<pii> queries(q);
 	for (auto& pa : queries) {
 		pa.first = rand() % n;
@@ -54,7 +40,7 @@ void test(int n, int q) {
 		if (pa.first > pa.second)
 			swap(pa.first, pa.second);
 	}
-	vi res = mo(queries);
+	vi res = mo(queries, add_l, add_r, del_l, del_r, calc, blk);
 	rep(i,0,q) {
 		int l = queries[i].first, r = queries[i].second;
 		if (l == r) {
@@ -69,8 +55,6 @@ void test(int n, int q) {
 		assert(ops < n * sqrt(q));
 	}
 }
-
-#undef K
 
 namespace MoTree {
 
@@ -96,41 +80,16 @@ void del(int i, int end) {
 	}
 }
 int calc() { return sum; }
-
-vi moTree(vector<array<int, 2>> Q, vector<vi>& ed, int root=0){
-	int N = sz(ed), pos[2] = {};
-	vi s(sz(Q)), res = s, I(N), L(N), R(N), in(N), par(N);
-	add(0, 0), in[0] = 1;
-	auto dfs = [&](int x, int p, int dep, auto& f) -> void {
-		par[x] = p;
-		L[x] = N;
-		if (dep) I[x] = N++;
-		for (int y : ed[x]) if (y != p) f(y, x, !dep, f);
-		if (!dep) I[x] = N++;
-		R[x] = N;
-	};
-	dfs(root, -1, 0, dfs);
-#define K(x) pii(I[x[0]] / blk, I[x[1]] ^ -(I[x[0]] / blk & 1))
-	iota(all(s), 0);
-	sort(all(s), [&](int s, int t){ return K(Q[s]) < K(Q[t]); });
-	for (int qi : s) rep(end,0,2) {
-		int &a = pos[end], b = Q[qi][end], i = 0;
-#define step(c) { if (in[c]) del(a, end), in[a] = 0; \
-                  else add(c, end), in[c] = 1; a = c; }
-		while (!(L[b] <= L[a] && R[a] <= R[b]))
-			I[i++] = b, b = par[b];
-		while (a != b) step(par[a]);
-		while (i--) step(I[i]);
-		if (end) res[qi] = calc();
-	}
-	return res;
-}
+void add_l(int i) { add(i, 0); }
+void add_r(int i) { add(i, 1); }
+void del_l(int i) { del(i, 0); }
+void del_r(int i) { del(i, 1); }
 
 }
 
 void testTr(int n, int q) {
 	ops = 0;
-	blk = max((int)(n / sqrt(max(q, 1))), 1);
+	int blk = max((int)(n / sqrt(max(q, 1))), 1);
 	vector<array<int, 2>> queries(q);
 	for (auto& pa : queries) {
 		pa[0] = rand() % n;
@@ -144,7 +103,8 @@ void testTr(int n, int q) {
 	MoTree::vals = val;
 	MoTree::sum = 0;
 	MoTree::path.clear();
-	vi res = MoTree::moTree(queries, ed);
+	vi res = moTree(queries, ed, MoTree::add_l, MoTree::add_r,
+		MoTree::del_l, MoTree::del_r, MoTree::calc, 0, blk);
 	vi seen(n);
 	rep(i,0,q) {
 		// Tree depth is logarithmic, so compute query answers naively

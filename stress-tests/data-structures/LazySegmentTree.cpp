@@ -34,10 +34,24 @@ int main() {
 			int l = int(rng() % unsigned(n + 1));
 			int r = int(rng() % unsigned(n + 1));
 			if (l > r) swap(l, r);
-			if (rng() % 3 == 0) {
+			if (rng() % 5 == 0) {
 				int want = e();
 				for (int i = l; i < r; ++i) want = max(want, a[i]);
 				assert(tree.prod(l, r) == want);
+			} else if (rng() % 4 == 0) {
+				int x = int(rng() % unsigned(n + 1));
+				int bound = int(rng() % 121) - 60;
+				auto pred = [&](int y) { return y < bound; };
+				int want = x;
+				while (want < n && a[want] < bound) ++want;
+				assert(tree.maxRight(x, pred) == want);
+			} else if (rng() % 3 == 0) {
+				int x = int(rng() % unsigned(n + 1));
+				int bound = int(rng() % 121) - 60;
+				auto pred = [&](int y) { return y < bound; };
+				int want = x;
+				while (want > 0 && a[want - 1] < bound) --want;
+				assert(tree.minLeft(x, pred) == want);
 			} else {
 				int f = int(rng() % 21) - 10;
 				tree.apply(l, r, f);

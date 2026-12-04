@@ -7,8 +7,8 @@
 
 \section{Misc. algorithms}
 	\kactlimport{TernarySearch.h}
-	\kactlimport{LIS.h}
-	\kactlimport{FastKnapsack.h}
+	% \kactlimport{LIS.h}
+	% \kactlimport{FastKnapsack.h}
 
 \section{Dynamic programming}
 	\kactlimport{KnuthDP.h}
@@ -33,14 +33,18 @@
 		\end{itemize}
 	\subsection{Pragmas}
 		\begin{itemize}
-			\item \lstinline{#pragma GCC optimize ("Ofast")} will make GCC auto-vectorize loops and optimizes floating points better.
-			\item \lstinline{#pragma GCC target ("avx2")} can double performance of vectorized code, but causes crashes on old machines.
+			% \item \lstinline{#pragma GCC optimize ("Ofast")} will make GCC auto-vectorize loops and optimizes floating points better.
+			% \item \lstinline{#pragma GCC target ("avx2")} can double performance of vectorized code, but causes crashes on old machines.
 			\item \lstinline{#pragma GCC optimize ("trapv")} kills the program on integer overflows (but is really slow).
 		\end{itemize}
 	\kactlimport{FastMod.h}
 	\kactlimport{FastInput.h}
-	\kactlimport{BumpAllocator.h}
-	\kactlimport{SmallPtr.h}
-	\kactlimport{BumpAllocatorSTL.h}
+	% \kactlimport{BumpAllocator.h}
+	% \kactlimport{SmallPtr.h}
+	% \kactlimport{BumpAllocatorSTL.h}
 	% \kactlimport{Unrolling.h}
 	\kactlimport{SIMD.h}
+
+\section{Misc}
+	\kactlimport{bigint.h}
+	\kactlimport{random.h}

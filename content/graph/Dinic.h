@@ -10,44 +10,55 @@
 #pragma once
 
 struct Dinic {
-	struct Edge {
-		int to, rev;
-		ll c, oc;
-		ll flow() { return max(oc - c, 0LL); } // if you need flows
-	};
-	vi lvl, ptr, q;
-	vector<vector<Edge>> adj;
-	Dinic(int n) : lvl(n), ptr(n), q(n), adj(n) {}
-	void addEdge(int a, int b, ll c, ll rcap = 0) {
-		adj[a].push_back({b, sz(adj[b]), c, c});
-		adj[b].push_back({a, sz(adj[a]) - 1, rcap, rcap});
-	}
-	ll dfs(int v, int t, ll f) {
-		if (v == t || !f) return f;
-		for (int& i = ptr[v]; i < sz(adj[v]); i++) {
-			Edge& e = adj[v][i];
-			if (lvl[e.to] == lvl[v] + 1)
-				if (ll p = dfs(e.to, t, min(f, e.c))) {
-					e.c -= p, adj[e.to][e.rev].c += p;
-					return p;
-				}
-		}
-		return 0;
-	}
-	ll calc(int s, int t) {
-		ll flow = 0; q[0] = s;
-		rep(L,0,31) do { // 'int L=30' maybe faster for random data
-			lvl = ptr = vi(sz(q));
-			int qi = 0, qe = lvl[s] = 1;
-			while (qi < qe && !lvl[t]) {
-				int v = q[qi++];
-				for (Edge e : adj[v])
-					if (!lvl[e.to] && e.c >> (30 - L))
-						q[qe++] = e.to, lvl[e.to] = lvl[v] + 1;
-			}
-			while (ll p = dfs(s, t, LLONG_MAX)) flow += p;
-		} while (lvl[t]);
-		return flow;
-	}
-	bool leftOfMinCut(int a) { return lvl[a] != 0; }
+    struct Edge { int to, rev; ll cap; };
+    vc<vc<Edge>> g;
+    vc<pair<int,int>> pos;
+    vi lvl, iter;
+
+    Dinic(int n): g(n), lvl(n), iter(n) {}
+
+	int addEdge(int u, int v, ll cap) {
+        int i = sz(g[u]), j = sz(g[v])+(u==v);
+        pos.emplace_back(u, i);
+        g[u].push_back({v, j, cap});
+        g[v].push_back({u, i, 0});
+        return sz(pos)-1;
+    }
+    void bfs(int s) {
+        fill(all(lvl), 0);
+        queue<int> q;
+        q.push(s); lvl[s] = 1;
+        while(!q.empty()) {
+            int u = q.front(); q.pop();
+            for(auto &e : g[u]) if(e.cap && !lvl[e.to]) {
+                lvl[e.to] = lvl[u]+1;
+                q.push(e.to);
+            }
+        }
+    }
+    ll dfs(int u, int t, ll f) {
+        if(u == t || !f) return f;
+        for(int &i = iter[u]; i < sz(g[u]); i++) {
+            auto &e = g[u][i];
+            if(lvl[e.to] != lvl[u]+1) continue;
+            if(ll d = dfs(e.to, t, min(f, e.cap))) {
+                e.cap -= d;
+                g[e.to][e.rev].cap += d;
+                return d;
+            }
+        }
+        return 0;
+    }
+    ll flow(int s, int t, ll lim = 1LL<<60) {
+        assert(s != t);
+        ll f = 0, d;
+        while(f < lim) {
+            bfs(s);
+            if(!lvl[t]) break;
+            fill(all(iter), 0);
+            while(f < lim && (d = dfs(s,t,lim-f))) f += d;
+        }
+        return f;
+    }
+    bool leftOfMinCut(int v) { return lvl[v] != 0; }
 };

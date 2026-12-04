@@ -7,6 +7,8 @@
  * $mapping(f, x)$ applies f to x, and $composition(f, g)$ returns $f \circ g$.
  * The actions F form a monoid with identity $id()$ and distribute over $op$.
  * Bounds are inclusive to the left and exclusive to the right.
+ * maxRight(l, f) and minLeft(r, f) find the boundary where f(prod(...)) becomes false.
+ * maxRight/minLeft require a monotone predicate with f(e()) = true.
  * Time: O(\log N) per operation
  * Usage: LazySegTree<S, op, e, F, mapping, composition, id> tree(0, n);
  * Status: stress-tested
@@ -47,7 +49,37 @@ struct LazySegTree {
 			pull();
 		}
 	}
+	template <class Pred> int maxRight(int L, Pred f) {
+		S x = e();
+		return maxRight(L, f, x);
+	}
+	template <class Pred> int minLeft(int R, Pred f) {
+		S x = e();
+		return minLeft(R, f, x);
+	}
 private:
+	template <class Pred> int maxRight(int L, Pred& f, S& x) {
+		if (hi <= L) return hi;
+		if (L <= lo && f(op(x, val))) {
+			x = op(x, val);
+			return hi;
+		}
+		if (lo + 1 == hi) return lo;
+		push();
+		int res = l->maxRight(L, f, x);
+		return res < l->hi ? res : r->maxRight(L, f, x);
+	}
+	template <class Pred> int minLeft(int R, Pred& f, S& x) {
+		if (R <= lo) return lo;
+		if (hi <= R && f(op(val, x))) {
+			x = op(val, x);
+			return lo;
+		}
+		if (lo + 1 == hi) return hi;
+		push();
+		int res = r->minLeft(R, f, x);
+		return res > r->lo ? res : l->minLeft(R, f, x);
+	}
 	void pull() { val = op(l->val, r->val); }
 	void allApply(F f) {
 		val = mapping(f, val);

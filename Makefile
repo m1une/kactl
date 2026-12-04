@@ -1,4 +1,5 @@
-LATEXCMD = pdflatex -shell-escape -output-directory build/
+LATEXCMD = uplatex -shell-escape -interaction=nonstopmode -halt-on-error -output-directory build/
+DVIPDFCMD = dvipdfmx
 export TEXINPUTS=.:content/tex/:
 export max_print_line = 1048576
 
@@ -19,10 +20,12 @@ help:
 
 fast: | build
 	$(LATEXCMD) content/kactl.tex </dev/null
+	$(DVIPDFCMD) -o build/kactl.pdf build/kactl.dvi
 	cp build/kactl.pdf kactl.pdf
 
 kactl: test-session.pdf | build
 	$(LATEXCMD) content/kactl.tex && $(LATEXCMD) content/kactl.tex
+	$(DVIPDFCMD) -o build/kactl.pdf build/kactl.dvi
 	cp build/kactl.pdf kactl.pdf
 
 clean:
@@ -44,6 +47,7 @@ test-compiles:
 
 test-session.pdf: content/test-session/test-session.tex content/test-session/chapter.tex | build
 	$(LATEXCMD) content/test-session/test-session.tex
+	$(DVIPDFCMD) -o build/test-session.pdf build/test-session.dvi
 	cp build/test-session.pdf test-session.pdf
 
 showexcluded: build

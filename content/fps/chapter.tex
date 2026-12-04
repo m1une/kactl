@@ -1,4 +1,19 @@
 \chapter{FPS}
-
+\begingroup
+\small
+\paragraph{Sparse FPS}
+\begin{align*}
+\log(1+ax^b)
+    &= -\sum_{i\geq1}\frac{(-a)^i}{i}x^{bi},\\
+\exp(ax^b)
+    &= \sum_{i\geq0}\frac{a^i}{i!}x^{bi},\\
+(1+ax^b)^k
+    &= \sum_{i\geq0}\binom{k}{i}a^ix^{bi},\\
+\frac{1}{1+ax^b}
+    &= \sum_{i\geq0}(-a)^ix^{bi}.
+\end{align*}
+\endgroup
 \kactlimport{fps.h}
 \kactlimport{ntt.h}
+\kactlimport{PolyInterpolate.h}
+\import{lagrange_inversion.tex}

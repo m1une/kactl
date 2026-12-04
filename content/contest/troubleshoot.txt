@@ -1,52 +1,77 @@
-Pre-submit:
-Write a few simple test cases if sample is not enough.
-Are time limits close? If so, generate max cases.
-Is the memory usage fine?
-Could anything overflow?
-Make sure to submit the right file.
+問題が解けない:
+そもそもその問題通す必要ありますか？順位表確認してください。
+誤読してないですか？
+サンプルで問題が理解できてるか確認しよう
+PC 空いてるなら実験コード書くのもあり
+単純なケースを考えよう
+目的関数・実行可能領域が似ている有名問題がないか考えよう
+一旦自明なアルゴを考えて高速化してみよう
+LP なるんじゃね？
+他の人に投げよう
+誤読してないですか？2
+落ち着こう
 
-Wrong answer:
-Print your solution! Print debug output, as well.
-Are you clearing all data structures between test cases?
-Can your algorithm handle the whole range of input?
-Read the full problem statement again.
-Do you handle all corner cases correctly?
-Have you understood the problem correctly?
-Any uninitialized variables?
-Any overflows?
-Confusing N and M, i and j, etc.?
-Are you sure your algorithm works?
-What special cases have you not thought of?
-Are you sure the STL functions you use work as you think?
-Add some assertions, maybe resubmit.
-Create some testcases to run your algorithm on.
-Go through the algorithm for a simple case.
-Go through this list again.
-Explain your algorithm to a teammate.
-Ask the teammate to look at your code.
-Go for a small walk, e.g. to the toilet.
-Is your output format correct? (including whitespace)
-Rewrite your solution from the start or let a teammate do it.
+実装が爆発した:
+落ち着こう
+似た処理をまとめられないか考えよう
+場合分けが減らせないか考えよう
+処理をいくつかの段階に分けて、段階毎にデバッグしよう
+落ち着こう
+ペアコーディングしよう
 
-Runtime error:
-Have you tested all corner cases locally?
-Any uninitialized variables?
-Are you reading or writing outside the range of any vector?
-Any assertions that might fail?
-Any possible division by 0? (mod 0 for example)
-Any possible infinite recursion?
-Invalidated pointers or iterators?
-Are you using too much memory?
-Debug with resubmits (e.g. remapped signals, see Various).
+提出前:
+サンプルが弱かったら自作しよう
+TL が厳しかったら最大ケースを試そう
+メモリは大丈夫？
+オーバーフロー注意
+別のファイルを提出してないか注意しよう
+別の問題に提出してないか注意しよう
+デバッグ出力残ってない？
+出力形式はあってる？（特にインタラクティブはflushに注意!!）
 
-Time limit exceeded:
-Do you have any possible infinite loops?
-What is the complexity of your algorithm?
-Are you copying a lot of unnecessary data? (References)
-How big is the input and output? (consider scanf)
-Avoid vector, map. (use arrays/unordered_map)
-What do your teammates think about your algorithm?
+WA:
+コードとかデバッグ出力を見よう
+マルチテストでデータ構造のクリア忘れてない？
+入力制約全体を処理してる？
+もう一回問題読め
+コーナーケース確認
+問題ちゃんと理解してる？
+初期化忘れしてない？（特にnullptr !!!!!!!!!）
+オーバーフローしてない？
+変数名混同してない？
+アルゴはちゃんと動いてる？
+考えてない特殊ケースない？
+STL関数の動作勘違いしてない？
+assert 加えて再提出もあり
+テストケース自作しよう
+単純なケースで実行してみよう
+もう一回このリストを確認しよう
+解法を他のチームメイトに確認しよう
+他のチームメイトにコードを確認するよう頼もう
+トイレとか行ってちょっと歩こう
+出力形式あってる？(空白とか改行とか)
+書き直そう。場合によっては他の人が。
 
-Memory limit exceeded:
-What is the max amount of memory your algorithm should need?
-Are you clearing all data structures between test cases?
+RE:
+コーナーケース全部確認した？
+初期化忘れない？
+配列外参照してない？
+落ちてそうなassertない？
+ゼロ除算してない？ (mod 0 とか)
+無限に再帰してない？
+無効化されたポインタやイテレータはないか？
+メモリ使いすぎてない？
+再提出でデバッグ(signal関数で割り込むなど)
+
+TLE:
+無限ループない？
+ボトルネックはどこ？
+いらないコピーは参照に置き換えよう
+input/output がデカければscanfの利用（ホントか？）
+その vector/map/動的データ構造 本当に必要？（array/unordered_map/座圧+静的データ構造 を利用）
+チームメイトにアルゴを説明しよう
+
+
+MLE:
+メモリ使用量を見積ろう
+マルチテストでちゃんとクリアしてる？

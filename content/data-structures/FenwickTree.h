@@ -12,8 +12,8 @@
 
 template<typename T>
 struct fenwick_tree {
-	vector<T> s;
-	fenwick_tree(int n) : s(n) {}
+	vc<T> s;
+	fenwick_tree(int n=0) : s(n) {}
 	void add(int i, T x) { // a[i] += x
 		for (; i < sz(s); i |= i + 1) s[i] += x;
 	}

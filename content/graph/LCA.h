@@ -11,12 +11,14 @@
  */
 #pragma once
 
-#include "../data-structures/RMQ.h"
+#include "../data-structures/SparseTable.h"
 
 struct LCA {
+	static int rangeMin(int a, int b) { return min(a, b); }
+
 	int T = 0;
 	vi time, path, ret;
-	RMQ<int> rmq;
+	SparseTable<int, rangeMin> rmq;
 
 	LCA(vector<vi>& C) : time(sz(C)), rmq((dfs(C,0,-1), ret)) {}
 	void dfs(vector<vi>& C, int v, int par) {
