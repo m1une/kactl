@@ -1,91 +1,89 @@
 /**
- * Author: Stanford
- * Date: Unknown
- * Source: Stanford Notebook
- * Description: Min-cost max-flow.
- *  If costs can be negative, call setpi before maxflow, but note that negative cost cycles are not supported.
- *  To obtain the actual flow, look at positive values only.
- * Status: Tested on kattis:mincostmaxflow, stress-tested against another implementation
- * Time: $O(F E \log(V))$ where F is max flow. $O(VE)$ for setpi.
+ * Author: Stanford, miie
+ * Date: 2026-12-04
+ * License: CC0
+ * Source: Stanford Notebook, folklore
+ * Description: Min-cost max-flow using successive shortest paths.
+ * If costs can be negative, call setpi before flow. Negative cost cycles are
+ * not supported. flow(s, t, lim) returns the added flow and its cost.
+ * Time: $O(F E \log V)$, where $F$ is the flow. $O(VE)$ for setpi.
+ * Usage: MCF mcf(n); mcf.addEdge(u, v, cap, cost); auto [f, c] = mcf.flow(s, t);
+ * Status: stress-tested
  */
 #pragma once
 
-// #include <bits/extc++.h> /// include-line, keep-include
-
-const ll INF = numeric_limits<ll>::max() / 4;
-
-struct MCMF {
-	struct edge {
-		int from, to, rev;
-		ll cap, cost, flow;
+struct MCF {
+	static constexpr ll INFL = 1LL<<60;
+	struct Edge {
+		int to, rev;
+		ll cap, cost;
 	};
-	int N;
-	vector<vector<edge>> ed;
-	vi seen;
-	vector<ll> dist, pi;
-	vector<edge*> par;
+	int n;
+	vc<vc<Edge>> g;
+	vll pot, dist;
+	vi pv, pe;
 
-	MCMF(int N) : N(N), ed(N), seen(N), dist(N), pi(N), par(N) {}
+	MCF(int n): n(n), g(n), pot(n), dist(n), pv(n), pe(n) {}
 
-	void addEdge(int from, int to, ll cap, ll cost) {
-		if (from == to) return;
-		ed[from].push_back(edge{ from,to,sz(ed[to]),cap,cost,0 });
-		ed[to].push_back(edge{ to,from,sz(ed[from])-1,0,-cost,0 });
+	int addEdge(int u, int v, ll cap, ll cost) {
+		if(u == v) return -1;
+		int id = sz(g[u]);
+		g[u].push_back({v, sz(g[v]), cap, cost});
+		g[v].push_back({u, id, 0, -cost});
+		return id;
 	}
 
-	void path(int s) {
-		fill(all(seen), 0);
-		fill(all(dist), INF);
-		dist[s] = 0; ll di;
-
-		__gnu_pbds::priority_queue<pair<ll, int>> q;
-		vector<decltype(q)::point_iterator> its(N);
-		q.push({ 0, s });
-
-		while (!q.empty()) {
-			s = q.top().second; q.pop();
-			seen[s] = 1; di = dist[s] + pi[s];
-			for (edge& e : ed[s]) if (!seen[e.to]) {
-				ll val = di - pi[e.to] + e.cost;
-				if (e.cap - e.flow > 0 && val < dist[e.to]) {
-					dist[e.to] = val;
-					par[e.to] = &e;
-					if (its[e.to] == q.end())
-						its[e.to] = q.push({ -dist[e.to], e.to });
-					else
-						q.modify(its[e.to], { -dist[e.to], e.to });
+	pair<ll, ll> flow(int s, int t, ll lim = INFL) {
+		assert(s != t);
+		ll f = 0, c = 0;
+		using P = pair<ll, int>;
+		while(f < lim) {
+			dist.assign(n, INFL);
+			priority_queue<P, vc<P>, greater<P>> pq;
+			pq.emplace(dist[s] = 0, s);
+			while(!pq.empty()) {
+				auto [d, u] = pq.top(); pq.pop();
+				if(dist[u] != d) continue;
+				rep(i, 0, sz(g[u])) {
+					auto &e = g[u][i];
+					ll nd = d + e.cost + pot[u] - pot[e.to];
+					if(e.cap > 0 && chmin(dist[e.to], nd)) {
+						pv[e.to] = u, pe[e.to] = i;
+						pq.emplace(nd, e.to);
+					}
 				}
 			}
-		}
-		rep(i,0,N) pi[i] = min(pi[i] + dist[i], INF);
-	}
+			if(dist[t] == INFL) break;
+			rep(i, 0, n) if(dist[i] != INFL)
+				pot[i] += dist[i];
 
-	pair<ll, ll> maxflow(int s, int t) {
-		ll totflow = 0, totcost = 0;
-		while (path(s), seen[t]) {
-			ll fl = INF;
-			for (edge* x = par[t]; x; x = par[x->from])
-				fl = min(fl, x->cap - x->flow);
-
-			totflow += fl;
-			for (edge* x = par[t]; x; x = par[x->from]) {
-				x->flow += fl;
-				ed[x->to][x->rev].flow -= fl;
+			ll df = lim - f;
+			for(int v = t; v != s; v = pv[v])
+				chmin(df, g[pv[v]][pe[v]].cap);
+			for(int v = t; v != s; v = pv[v]) {
+				auto &e = g[pv[v]][pe[v]];
+				e.cap -= df;
+				g[v][e.rev].cap += df;
 			}
+			f += df;
+			c += df * (pot[t] - pot[s]);
 		}
-		rep(i,0,N) for(edge& e : ed[i]) totcost += e.cost * e.flow;
-		return {totflow, totcost/2};
+		return {f, c};
 	}
 
-	// If some costs can be negative, call this before maxflow:
-	void setpi(int s) { // (otherwise, leave this out)
-		fill(all(pi), INF); pi[s] = 0;
-		int it = N, ch = 1; ll v;
-		while (ch-- && it--)
-			rep(i,0,N) if (pi[i] != INF)
-			  for (edge& e : ed[i]) if (e.cap)
-				  if ((v = pi[i] + e.cost) < pi[e.to])
-					  pi[e.to] = v, ch = 1;
-		assert(it >= 0); // negative cost cycle
+	// Bellman-Ford: 負コスト辺がある場合に呼ぶ
+	void setpi(int s) {
+		pot.assign(n, INFL);
+		pot[s] = 0;
+		rep(k, 0, n) {
+			bool upd = false;
+			rep(u, 0, n) if(pot[u] != INFL) {
+				for(auto &e : g[u]) if(e.cap > 0)
+					upd |= chmin(pot[e.to], pot[u] + e.cost);
+			}
+			if(!upd) break;
+			assert(k != n-1); // negative cycle
+		}
+		for(auto &x : pot) if(x == INFL) x = 0;
 	}
 };
