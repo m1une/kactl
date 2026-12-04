@@ -3,6 +3,7 @@
 using namespace std;
 
 #define rep(i,a,b) for (int i=(a); i<(b); i++)
+#define all(x) (x).begin(), (x).end()
 #define sz(x) (int)(x).size()
 using ll = long long;
 template<class T> using vc = vector<T>;
@@ -14,11 +15,12 @@ int main() {
 
 	int n, q;
 	cin >> n >> q;
-	vc<int> a(n);
-	for (int& v : a) cin >> v;
-	WaveletMatrixSum<int, 30> wm(a);
+	vc<ll> a(n);
+	for (ll& v : a) cin >> v;
+	WaveletMatrixSum<ll, 30> wm(a);
 	while (q--) {
-		int l, r, x;
+		int l, r;
+		ll x;
 		cin >> l >> r >> x;
 		int k = wm.range_freq(l, r, x+1);
 		cout << k << ' ' << wm.bottom_k_sum(l, r, k) << '\n';

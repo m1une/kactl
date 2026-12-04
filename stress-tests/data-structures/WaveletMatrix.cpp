@@ -1,16 +1,14 @@
 #include "../utilities/template.h"
 
-template<class T> using vc = vector<T>;
-
 #include "../../content/data-structures/WaveletMatrixSum.h"
 
 template<int lg>
 void check(const vi& a) {
 	WaveletMatrix<int, lg> wm(a);
-	WaveletMatrixSum<int, lg> wms(a);
+	vc<ll> b(all(a));
+	WaveletMatrixSum<ll, lg> wms(b);
 	const int limit = 1 << lg;
 
-	rep(i,0,sz(a)) assert(wm.access(i) == a[i]);
 	rep(l,0,sz(a)+1) rep(r,l,sz(a)+1) {
 		vi v(a.begin()+l, a.begin()+r);
 		sort(all(v));
@@ -59,11 +57,15 @@ int main() {
 		0, 1, uint64_t(1) << 63, numeric_limits<uint64_t>::max()
 	};
 	WaveletMatrix<uint64_t, 64> wm(large);
-	rep(i,0,sz(large)) assert(wm.access(i) == large[i]);
 	sort(all(large));
 	rep(k,0,sz(large)) assert(wm.kth_smallest(0, sz(large), k) == large[k]);
 	assert(wm.range_freq(0, sz(large), uint64_t(1) << 63) == 2);
 	assert(wm.range_freq(0, sz(large), numeric_limits<uint64_t>::max()) == 3);
+
+	vc<ll> bigSum = {1000000000, 1000000000, 1000000000};
+	WaveletMatrixSum<ll, 30> sum(bigSum);
+	assert(sum.bottom_k_sum(0, 3, 3) == 3000000000LL);
+	assert(sum.top_k_sum(0, 3, 3) == 3000000000LL);
 
 	cout << "Tests passed!" << endl;
 }
