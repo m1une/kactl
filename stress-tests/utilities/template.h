@@ -6,4 +6,5 @@ using namespace std;
 #define sz(x) (int)(x).size()
 typedef long long ll;
 typedef pair<int, int> pii;
+template <typename T> using vc = vector<T>;
 typedef vector<int> vi;
