@@ -50,6 +50,8 @@ int main() {
 	{
 		maximum::Tree t(0);
 		assert(t.prod(0, 0) == maximum::e());
+		assert(t.maxRight(0, [](int) { return true; }) == 0);
+		assert(t.minLeft(0, [](int) { return true; }) == 0);
 	}
 
 	if (0) {
@@ -121,6 +123,16 @@ int main() {
 			string expected;
 			rep(i,l,r) expected += v[i];
 			assert(tr.prod(l, r) == expected);
+			auto prefix = [&](const string& s) {
+				return sz(s) <= sz(expected) &&
+					equal(all(s), expected.begin());
+			};
+			auto suffix = [&](const string& s) {
+				return sz(s) <= sz(expected) &&
+					equal(s.rbegin(), s.rend(), expected.rbegin());
+			};
+			assert(tr.maxRight(l, prefix) == r);
+			assert(tr.minLeft(r, suffix) == l);
 		}
 	}
 	cout<<"Tests passed!"<<endl;
