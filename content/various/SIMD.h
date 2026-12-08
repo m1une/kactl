@@ -11,6 +11,7 @@
  * For aligned memory use \texttt{\_mm\_malloc(size, 32)} or \texttt{int buf[N] alignas(32)}, but prefer loadu/storeu.
  */
 #pragma once
+#if defined(__x86_64__) || defined(__i386__) /// exclude-line
 
 #pragma GCC target ("avx2") // or sse4.1
 #include "immintrin.h" /** keep-include */
@@ -55,3 +56,4 @@ ll example_filteredDotProduct(int n, short* a, short* b) {
 	for (;i<n;++i) if (a[i] < b[i]) r += a[i]*b[i]; // <- equiv
 	return r;
 }
+#endif /// exclude-line

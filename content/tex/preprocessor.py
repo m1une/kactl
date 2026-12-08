@@ -149,8 +149,10 @@ def processwithcomments(caption, instream, outstream, listingslang):
         hash_script = 'hash'
         p = subprocess.Popen(['sh', 'content/contest/%s.sh' % hash_script], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8")
         hsh, _ = p.communicate(nsource)
-        hsh = hsh.split(None, 1)[0]
-        hsh = hsh + ', '
+        if p.returncode or not hsh.strip():
+            error += "Could not hash source. Check KACTL_CPP and md5sum."
+        else:
+            hsh = hsh.split(None, 1)[0] + ', '
     else:
         hsh = ''
     # Produce output

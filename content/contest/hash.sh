@@ -1,3 +1,4 @@
-# Hashes a file, ignoring all whitespace and comments. Use for
-# verifying that code was correctly typed.
-cpp-16 -dD -P -fpreprocessed | tr -d '[:space:]' | md5sum | cut -c-6
+# Ignores whitespace, comments and GCC target pragmas.
+code=$(sed '/#pragma GCC target/d' |
+       "${KACTL_CPP:-cpp}" -dD -P -fpreprocessed) || exit 1
+printf '%s' "$code" | tr -d '[:space:]' | md5sum | cut -c-6

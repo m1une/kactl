@@ -12,6 +12,7 @@
 \ifPDFTeX
 \usepackage[utf8]{inputenc}             % Encoding UTF-8
 \fi
+\usepackage[T1]{fontenc}
 \usepackage{listings}                   % Source code listings
 \usepackage{fvextra}                    % Verbatim text with preserved line breaks
 \usepackage{framed}                     % Source code listings
@@ -212,13 +213,13 @@
 \lstset{tabsize=2}
 \lstset{showstringspaces=false}
 \lstset{breaklines=true}
-\lstset{basicstyle=\footnotesize\ttfamily}
+\lstset{basicstyle=\footnotesize\ttfamily\linespread{.97}\selectfont}
 \lstset{commentstyle=\normalfont\itshape}
 \lstset{literate={^}{\caret}{1} {~}{\tilde}{1} {\{}{\nicelbrace}{1} {\}}{\nicerbrace}{1}}
 \lstset{emptylines=*1}
 \lstset{inputencoding=utf8}
-\lstset{aboveskip=3pt}
-\lstset{belowskip=2pt}
+\lstset{aboveskip=2pt}
+\lstset{belowskip=1pt}
 
 \lstdefinelanguage{raw}{} % Raw language, no keywords.
 

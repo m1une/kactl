@@ -9,7 +9,7 @@
  * support commutative segtree modifications/queries on paths and subtrees.
  * Takes as input the full adjacency list. VALS\_EDGES being true means that
  * values are stored in the edges, as opposed to the nodes. All values
- * initialized to 0. Root must be 0. Empty max queries return LLONG_MIN.
+ * initialized to 0. Root must be 0. Empty max queries return LLONG\_MIN.
  * Time: O((\log N)^2)
  * Status: stress-tested against old HLD
  */
