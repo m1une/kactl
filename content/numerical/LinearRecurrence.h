@@ -14,31 +14,34 @@
  */
 #pragma once
 
-const ll mod = 5; /** exclude-line */
+#include "../number-theory/Modint.h"
 
-typedef vector<ll> Poly;
-ll linearRec(Poly S, Poly tr, ll k) {
+template<class M = mint>
+M linearRec(const vc<M>& S, const vc<M>& tr, ll k) {
+	if (k < sz(S)) return S[k];
 	int n = sz(tr);
+	if (!n) return 0;
 
-	auto combine = [&](Poly a, Poly b) {
-		Poly res(n * 2 + 1);
-		rep(i,0,n+1) rep(j,0,n+1)
-			res[i + j] = (res[i + j] + a[i] * b[j]) % mod;
-		for (int i = 2 * n; i > n; --i) rep(j,0,n)
-			res[i - 1 - j] = (res[i - 1 - j] + res[i] * tr[j]) % mod;
-		res.resize(n + 1);
+	auto combine = [&](const vc<M>& a, const vc<M>& b) {
+		vc<M> res(2*n-1);
+		rep(i,0,n) rep(j,0,n) res[i+j] += a[i]*b[j];
+		for (int i = 2*n-2; i >= n; --i) rep(j,0,n)
+			res[i-1-j] += res[i]*tr[j];
+		res.resize(n);
 		return res;
 	};
 
-	Poly pol(n + 1), e(pol);
-	pol[0] = e[1] = 1;
+	vc<M> pol(n), e(n);
+	pol[0] = 1;
+	if (n == 1) e[0] = tr[0];
+	else e[1] = 1;
 
-	for (++k; k; k /= 2) {
+	for (; k; k /= 2) {
 		if (k % 2) pol = combine(pol, e);
 		e = combine(e, e);
 	}
 
-	ll res = 0;
-	rep(i,0,n) res = (res + pol[i + 1] * S[i]) % mod;
+	M res = 0;
+	rep(i,0,n) res += pol[i]*S[i];
 	return res;
 }

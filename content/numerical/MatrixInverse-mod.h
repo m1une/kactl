@@ -11,16 +11,16 @@
  */
 #pragma once
 
-#include "../number-theory/ModPow.h"
+#include "../number-theory/Modint.h"
 
-int matInv(vector<vector<ll>>& A) {
+template<class M> int matInv(vc<vc<M>>& A) {
 	int n = sz(A); vi col(n);
-	vector<vector<ll>> tmp(n, vector<ll>(n));
+	vc<vc<M>> tmp(n, vc<M>(n));
 	rep(i,0,n) tmp[i][i] = 1, col[i] = i;
 
 	rep(i,0,n) {
 		int r = i, c = i;
-		rep(j,i,n) rep(k,i,n) if (A[j][k]) {
+		rep(j,i,n) rep(k,i,n) if (A[j][k] != M(0)) {
 			r = j; c = k; goto found;
 		}
 		return i;
@@ -29,24 +29,24 @@ found:
 		rep(j,0,n)
 			swap(A[j][i], A[j][c]), swap(tmp[j][i], tmp[j][c]);
 		swap(col[i], col[c]);
-		ll v = modpow(A[i][i], mod - 2);
+		M v = A[i][i].inv();
 		rep(j,i+1,n) {
-			ll f = A[j][i] * v % mod;
+			M f = A[j][i]*v;
 			A[j][i] = 0;
-			rep(k,i+1,n) A[j][k] = (A[j][k] - f*A[i][k]) % mod;
-			rep(k,0,n) tmp[j][k] = (tmp[j][k] - f*tmp[i][k]) % mod;
+			rep(k,i+1,n) A[j][k] -= f*A[i][k];
+			rep(k,0,n) tmp[j][k] -= f*tmp[i][k];
 		}
-		rep(j,i+1,n) A[i][j] = A[i][j] * v % mod;
-		rep(j,0,n) tmp[i][j] = tmp[i][j] * v % mod;
+		rep(j,i+1,n) A[i][j] *= v;
+		rep(j,0,n) tmp[i][j] *= v;
 		A[i][i] = 1;
 	}
 
 	for (int i = n-1; i > 0; --i) rep(j,0,i) {
-		ll v = A[j][i];
-		rep(k,0,n) tmp[j][k] = (tmp[j][k] - v*tmp[i][k]) % mod;
+		M v = A[j][i];
+		rep(k,0,n) tmp[j][k] -= v*tmp[i][k];
 	}
 
 	rep(i,0,n) rep(j,0,n)
-		A[col[i]][col[j]] = tmp[i][j] % mod + (tmp[i][j] < 0)*mod;
+		A[col[i]][col[j]] = tmp[i][j];
 	return n;
 }
