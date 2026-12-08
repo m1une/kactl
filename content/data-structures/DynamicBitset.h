@@ -6,7 +6,7 @@
  * Description: Runtime-sized bitset. Bitwise operands must have equal size.
  * Shifts take nonnegative counts and discard bits outside the current size.
  * Usage: DynamicBitset dp(n+1); dp.set(0); dp |= dp << w;
- * Time: $O(1)$ per bit, $O(1+N/64)$ per bitwise operation, shift or count.
+ * Time: $O(1)$ per bit, $O(1+N/64)$ for bulk ops.
  * Status: stress-tested
  */
 #pragma once
