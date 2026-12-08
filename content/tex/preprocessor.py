@@ -6,7 +6,11 @@
 
 import sys
 import getopt
+from pathlib import Path
 import subprocess
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contest"))
+from hash import prefix_hashes
 
 
 def escape(input):
@@ -66,6 +70,18 @@ def find_start_comment(source, start=None):
             first = (i, i + len(s), e)
 
     return first
+
+def emit_listing(out, source, caption, language, hashes=None):
+    style = 'kactlcode'
+    if hashes:
+        out.append(r'\begingroup')
+        out.append(r'\kactlprefixhashes{%s}' % ','.join(h[:2] for h in hashes))
+        style = 'prefixhashes'
+    out.append(r'\begin{lstlisting}[caption={%s}, language=%s, style=%s]' %
+               (pathescape(caption), language, style))
+    out.extend((source, r'\end{lstlisting}'))
+    if hashes:
+        out.append(r'\endgroup')
 
 def processwithcomments(caption, instream, outstream, listingslang):
     knowncommands = ['Author', 'Date', 'Description', 'Source', 'Time', 'Memory', 'License', 'Status', 'Usage', 'Details']
@@ -145,16 +161,13 @@ def processwithcomments(caption, instream, outstream, listingslang):
         nsource = nsource.rstrip() + source[end:]
     nsource = nsource.strip()
 
-    if listingslang in ['C++', 'Java']:
-        hash_script = 'hash'
-        p = subprocess.Popen(['sh', 'content/contest/%s.sh' % hash_script], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8")
-        hsh, _ = p.communicate(nsource)
-        if p.returncode or not hsh.strip():
-            error += "Could not hash source. Check KACTL_CPP and md5sum."
-        else:
-            hsh = hsh.split(None, 1)[0] + ', '
-    else:
-        hsh = ''
+    hashes, hsh = None, ''
+    if not error and nsource and listingslang in ['C++', 'Java']:
+        try:
+            hashes, hsh = prefix_hashes(nsource)
+            hsh += ', '
+        except (OSError, ValueError, subprocess.CalledProcessError):
+            error += "Could not hash source. Check KACTL CPP."
     # Produce output
     out = []
     if warning:
@@ -175,10 +188,7 @@ def processwithcomments(caption, instream, outstream, listingslang):
             out.append(r"\leftcaption{%s}" % pathescape(", ".join(includelist)))
         if nsource:
             out.append(r"\rightcaption{%s%d lines}" % (hsh, len(nsource.split("\n"))))
-        langstr = ", language="+listingslang
-        out.append(r"\begin{lstlisting}[caption={%s}%s]" % (pathescape(caption), langstr))
-        out.append(nsource)
-        out.append(r"\end{lstlisting}")
+        emit_listing(out, nsource, caption, listingslang, hashes)
 
     for line in out:
         print(line, file=outstream)
@@ -186,11 +196,14 @@ def processwithcomments(caption, instream, outstream, listingslang):
 def processraw(caption, instream, outstream, listingslang = 'raw'):
     try:
         source = instream.read().strip()
+        hashes, hsh = None, ''
+        if source and listingslang == 'C++':
+            hashes, hsh = prefix_hashes(source)
+            hsh += ', '
         addref(caption, outstream)
-        print(r"\rightcaption{%d lines}" % len(source.split("\n")), file=outstream)
-        print(r"\begin{lstlisting}[language=%s,caption={%s}]" % (listingslang, pathescape(caption)), file=outstream)
-        print(source, file=outstream)
-        print(r"\end{lstlisting}", file=outstream)
+        out = [r"\rightcaption{%s%d lines}" % (hsh, len(source.splitlines()))]
+        emit_listing(out, source, caption, listingslang, hashes)
+        print('\n'.join(out), file=outstream)
     except:
         print(r"\kactlerror{Could not read source.}", file=outstream)
 

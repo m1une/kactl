@@ -213,13 +213,49 @@
 \lstset{tabsize=2}
 \lstset{showstringspaces=false}
 \lstset{breaklines=true}
-\lstset{basicstyle=\footnotesize\ttfamily\linespread{.97}\selectfont}
+\lstset{basicstyle=\footnotesize\ttfamily\linespread{.955}\selectfont}
 \lstset{commentstyle=\normalfont\itshape}
 \lstset{literate={^}{\caret}{1} {~}{\tilde}{1} {\{}{\nicelbrace}{1} {\}}{\nicerbrace}{1}}
 \lstset{emptylines=*1}
 \lstset{inputencoding=utf8}
-\lstset{aboveskip=2pt}
+\lstset{aboveskip=1pt}
 \lstset{belowskip=1pt}
+
+% Fit each source line horizontally while keeping its height and hash.
+\newbox\kactl@linebox
+\lst@Key{kactlfitlines}{false}[t]{\lstKV@SetIf{#1}\ifkactl@fitlines}
+\lst@AddToHook{Init}{%
+    \ifkactl@fitlines
+        \global\setbox\kactl@linebox=\box\voidb@x
+        \let\lst@OutputBox\kactl@collect
+    \fi}
+\def\kactl@collect#1{%
+    \global\setbox\kactl@linebox=\hbox{%
+        \unhbox\kactl@linebox\lst@alloverstyle{\box#1}}}
+\lst@AddToHook{EOL}{%
+    \ifkactl@fitlines\ifvoid\kactl@linebox\else
+        \ifdim\wd\kactl@linebox>\linewidth
+            \@tempdimb=\wd\kactl@linebox
+            \Gscale@div\@tempa\linewidth\@tempdimb
+            \scalebox{\@tempa}[1]{\box\kactl@linebox}%
+        \else
+            \box\kactl@linebox
+        \fi
+        \global\setbox\kactl@linebox=\box\voidb@x
+    \fi\fi}
+\lstdefinestyle{kactlcode}{breaklines=false,kactlfitlines=true,emptylines=9999}
+
+\newcommand{\kactlshowhash}[1]{%
+    \tiny\ttfamily\color{black!65}\csname kactlhash@#1\endcsname}
+\lstdefinestyle{prefixhashes}{style=kactlcode,numbers=right,
+    firstnumber=1,stepnumber=1,numbersep=2pt,numberstyle=\kactlshowhash,
+    xrightmargin=8pt}
+\newcommand{\kactlprefixhashes}[1]{%
+    \count@=0
+    \@for\kactlh:=#1\do{%
+        \advance\count@\@ne
+        \expandafter\edef\csname kactlhash@\the\count@\endcsname{\kactlh}}%
+}
 
 \lstdefinelanguage{raw}{} % Raw language, no keywords.
 
