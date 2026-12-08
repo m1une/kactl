@@ -1,12 +1,14 @@
 /**
  * Author: miie
  * Date: 2026-11-05
- * Description: Static top tree for vertex updates on a nonempty tree.
- * DP supplies types Vertex, Path (a heavy path), Point (side branches)
- * and operations vertex(Vertex) to Path, addEdge(Path) to Point,
- * addVertex(Point, Vertex) to Path, rake(Point, Point) to Point,
- * and compress(Path, Path) to Path. Compress takes the upper path first.
- * Usage: StaticTopTree<DP> st(g, root); st.init(f); st.set(v, x); st.get();
+ * Description: Tree DP with vertex updates. Vertex is the input at
+ * one vertex. Path maps a continuation below a heavy path to a
+ * result at its top. Point summarizes finished light subtrees.
+ * vertex starts a path; addEdge closes a child path for its parent.
+ * rake merges light subtrees; addVertex attaches them to a vertex.
+ * compress joins paths, upper first. See STTAffineDP.h.
+ * Usage: StaticTopTree<DP> st(g, root); st.init(f);
+ * st.set(v, x); auto rootPath = st.get();
  * Time: $O(N\log N)$ build, $O(\log N)$ update, $O(1)$ get.
  */
 #pragma once
