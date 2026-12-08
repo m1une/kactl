@@ -7,6 +7,7 @@
 import sys
 import getopt
 from pathlib import Path
+import re
 import subprocess
 import tokenize
 
@@ -78,8 +79,13 @@ def emit_listing(out, source, caption, language, hashes=None):
         out.append(r'\begingroup')
         out.append(r'\kactlprefixhashes{%s}' % ','.join(h[:2] for h in hashes))
         style = 'prefixhashes'
-    out.append(r'\begin{lstlisting}[caption={%s}, language=%s, style=%s]' %
-               (pathescape(caption), language, style))
+    # upLaTeX emits Japanese characters outside listings' token boxes.
+    # Route them into the same fitted line as the surrounding ASCII.
+    source, count = re.subn(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+",
+                            lambda m: r"(*@\kactlCJK{%s}@*)" % m[0], source)
+    extra = r", escapeinside={(*@}{@*)}" if count else ''
+    out.append(r'\begin{lstlisting}[caption={%s}, language=%s, style=%s%s]' %
+               (pathescape(caption), language, style, extra))
     out.extend((source, r'\end{lstlisting}'))
     if hashes:
         out.append(r'\endgroup')

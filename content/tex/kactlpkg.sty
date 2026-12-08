@@ -232,6 +232,10 @@
 \def\kactl@collect#1{%
     \global\setbox\kactl@linebox=\hbox{%
         \unhbox\kactl@linebox\lst@alloverstyle{\box#1}}}
+\newcommand{\kactlCJK}[1]{%
+    \setbox\z@=\hbox{\normalfont\footnotesize #1}%
+    \global\advance\lst@currlwidth\wd\z@
+    \kactl@collect\z@}
 \lst@AddToHook{EOL}{%
     \ifkactl@fitlines\ifvoid\kactl@linebox\else
         \ifdim\wd\kactl@linebox>\linewidth
