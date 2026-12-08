@@ -55,7 +55,9 @@
 }
 
 \newcommand{\enablecolors}{
-	\lstset{keywordstyle=\color{myblue},stringstyle=\color{mygreen},
+	\lstset{keywordstyle=\color{codeKeyword},stringstyle=\color{codeString},
+		identifierstyle=\color{codeIdentifier},emphstyle={[1]\color{codeFunction}},
+		emphstyle={[2]\color{codeType}},
 		commentstyle=\normalfont\itshape\color{black!70}}
 }
 
@@ -200,8 +202,11 @@
   \endgroup
 }
 
-\definecolor{mygreen}{HTML}{007000}
-\definecolor{myblue}{HTML}{153E72}
+\definecolor{codeKeyword}{HTML}{254488}
+\definecolor{codeString}{HTML}{2C652F}
+\definecolor{codeIdentifier}{HTML}{095368}
+\definecolor{codeFunction}{HTML}{802A60}
+\definecolor{codeType}{HTML}{804818}
 
 % Configure source code listings
 \lstset{language=C++}

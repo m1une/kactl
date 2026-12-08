@@ -6,6 +6,8 @@
 
 import sys
 import getopt
+import io
+import keyword
 from pathlib import Path
 import re
 import subprocess
@@ -64,6 +66,27 @@ COMMENT_TYPES = [
     ('"""', '"""'),
 ]
 
+CXX_IDENTIFIER = r'[A-Za-z_][A-Za-z_0-9]*'
+CXX_NON_CODE = re.compile(
+    r'//(?:\\\n|[^\n])*|/\*[\s\S]*?\*/|'
+    r'R"([^ ()\\\t\r\n]{0,16})\([\s\S]*?\)\1"|'
+    r'"(?:\\[\s\S]|[^"\\])*"|'
+    r"(?<!\w)(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\])*'"
+)
+CXX_TYPES = set('''
+    auto bool char double float int long short signed unsigned void
+    int32_t int64_t size_t uint32_t uint64_t __int128_t __uint128_t
+    array bitset deque list map multiset pair priority_queue queue set
+    stack string string_view tuple unordered_map unordered_set vector
+    ll pii vc vi vll
+'''.split())
+CXX_CONTROL = set('''
+    alignas alignof catch constexpr decltype delete for if new noexcept
+    operator requires return sizeof static_assert switch throw typeid while
+    const_cast dynamic_cast reinterpret_cast static_cast
+'''.split())
+PYTHON_TYPES = set('bool bytes dict float int list range set str tuple'.split())
+
 def find_start_comment(source, start=None):
     first = (-1, -1, None)
     for s, e in COMMENT_TYPES:
@@ -73,17 +96,45 @@ def find_start_comment(source, start=None):
 
     return first
 
+def listing_roles(source, language):
+    if language == 'C++':
+        code = CXX_NON_CODE.sub(' ', source)
+        matches = re.findall(
+            rf'\b(?:class|struct|union|enum(?:\s+class)?)\s+({CXX_IDENTIFIER})'
+            rf'|\busing\s+({CXX_IDENTIFIER})\s*='
+            rf'|\btypedef\s+[^;{{}}\n]*\b({CXX_IDENTIFIER})\s*;', code)
+        types = CXX_TYPES | {name for match in matches for name in match if name}
+        calls = set(re.findall(
+            rf'\b({CXX_IDENTIFIER})(?:<[A-Za-z_0-9:\s,*&]+>)?\s*\(', code))
+        return calls - types - CXX_CONTROL, types
+    if language == 'Python':
+        tokens = [token for token in tokenize.generate_tokens(io.StringIO(source).readline)
+                  if token.type in (tokenize.NAME, tokenize.OP, tokenize.STRING, tokenize.NUMBER)]
+        types = PYTHON_TYPES | {nxt.string for token, nxt in zip(tokens, tokens[1:])
+                               if token.string == 'class' and re.fullmatch(CXX_IDENTIFIER, nxt.string)}
+        calls = {token.string for token, nxt in zip(tokens, tokens[1:])
+                 if token.type == tokenize.NAME and nxt.string == '('
+                 and not keyword.iskeyword(token.string) and re.fullmatch(CXX_IDENTIFIER, token.string)}
+        return calls - types, types
+    return set(), set()
+
 def emit_listing(out, source, caption, language, hashes=None):
     style = 'kactlcode'
     if hashes:
         out.append(r'\begingroup')
         out.append(r'\kactlprefixhashes{%s}' % ','.join(h[:2] for h in hashes))
         style = 'prefixhashes'
+    functions, types = listing_roles(source, language)
+    extra = ''
+    for group, names in enumerate((functions, types), 1):
+        if names:
+            extra += ', emph={[%d]{%s}}' % (group, ','.join(sorted(names)))
     # upLaTeX emits Japanese characters outside listings' token boxes.
     # Route them into the same fitted line as the surrounding ASCII.
     source, count = re.subn(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+",
                             lambda m: r"(*@\kactlCJK{%s}@*)" % m[0], source)
-    extra = r", escapeinside={(*@}{@*)}" if count else ''
+    if count:
+        extra += r", escapeinside={(*@}{@*)}"
     out.append(r'\begin{lstlisting}[caption={%s}, language=%s, style=%s%s]' %
                (pathescape(caption), language, style, extra))
     out.extend((source, r'\end{lstlisting}'))
