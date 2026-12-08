@@ -18,10 +18,11 @@ double circlePoly(P c, double r, vector<P> ps) {
 	auto tri = [&](P p, P q) {
 		auto r2 = r * r / 2;
 		P d = q - p;
-		auto a = d.dot(p)/d.dist2(), b = (p.dist2()-r*r)/d.dist2();
-		auto det = a * a - b;
+		double len = d.dist2(), cross = d.cross(p);
+		double det = r*r*len-cross*cross;
 		if (det <= 0) return arg(p, q) * r2;
-		auto s = max(0., -a-sqrt(det)), t = min(1., -a+sqrt(det));
+		double a = -d.dot(p), h = sqrt(det);
+		double s = max(0., (a-h)/len), t = min(1., (a+h)/len);
 		if (t < 0 || 1 <= s) return arg(p, q) * r2;
 		P u = p + d * s, v = q + d * (t-1);
 		return arg(p,u) * r2 + u.cross(v)/2 + arg(v,q) * r2;

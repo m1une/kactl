@@ -14,8 +14,10 @@ long double areaCT(P pa, P pb, long double r) {
 	long double B = atan2(sinB, cosB), C = atan2(sinC, cosC);
 	if (a > r) {
 		long double S = C / 2 * r * r, h = a * b * sinC / c;
-		if (h < r && B < M_PI / 2)
-			S -= (acos(h / r) * r * r - h * sqrt(r * r - h * h));
+		if (h < r && B < M_PI / 2) {
+			long double leg = sqrt((r-h)*(r+h));
+			S -= atan2(leg,h)*r*r-h*leg;
+		}
 		return S;
 	} else if (b > r) {
 		long double theta = M_PI - B - asin(sinB / r * a);
