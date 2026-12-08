@@ -34,6 +34,22 @@ int main() {
 	assert((full({{HP(9,11),HP(10,10)}}) == vc<HP>{HP(10,10)}));
 	assert(halfPlaneIntersection({L{HP(0,0),HP(0,1)},
 	                               L{HP(1,1),HP(1,0)}},10).empty());
+	vc<L> shallow{{HP(),HP(-1,1e-13L)},{HP(),HP(-1,-1e-13L)}};
+	assert(abs(area(halfPlaneIntersection(shallow,10))-200) < 1e-8L);
+	assert(abs(area(halfPlaneIntersection({{HP(),HP(-1,-0.L)}},10))-200) < 1e-8L);
+
+	// Every constraint is active, making quadratic clipping expensive.
+	vc<L> tangents;
+	const int n = 32768;
+	rep(i,0,n) {
+		long double t = 2*acosl(-1)*i/n;
+		HP p(cosl(t),sinl(t));
+		tangents.emplace_back(p,p+p.perp());
+	}
+	reverse(all(tangents));
+	auto circle = halfPlaneIntersection(tangents,2);
+	assert(sz(circle) == n && abs(area(circle)-acosl(-1)) < 1e-7L);
+
 	mt19937 rng(77);
 	rep(it,0,1000) {
 		HP a(int(rng()%5)-2,int(rng()%5)-2);
