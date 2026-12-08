@@ -55,10 +55,8 @@
 }
 
 \newcommand{\enablecolors}{
-	\lstset{basicstyle=\footnotesize\ttfamily\color{mygreen}}
-	\lstset{commentstyle=\color{darkgray}\normalfont\itshape}
-	\lstset{keywordstyle=\color{myblue}}
-	\lstset{identifierstyle=\color{black}}
+	\lstset{keywordstyle=\color{myblue},stringstyle=\color{mygreen},
+		commentstyle=\normalfont\itshape\color{black!70}}
 }
 
 % Some default config
@@ -203,7 +201,7 @@
 }
 
 \definecolor{mygreen}{HTML}{007000}
-\definecolor{myblue}{HTML}{0000dd}
+\definecolor{myblue}{HTML}{153E72}
 
 % Configure source code listings
 \lstset{language=C++}
@@ -230,8 +228,9 @@
         \let\lst@OutputBox\kactl@collect
     \fi}
 \def\kactl@collect#1{%
+    % The token's color scope ends before the full line is emitted.
     \global\setbox\kactl@linebox=\hbox{%
-        \unhbox\kactl@linebox\lst@alloverstyle{\box#1}}}
+        \unhbox\kactl@linebox{\set@color\lst@alloverstyle{\box#1}}}}
 \newcommand{\kactlCJK}[1]{%
     \setbox\z@=\hbox{\normalfont\footnotesize #1}%
     \global\advance\lst@currlwidth\wd\z@
