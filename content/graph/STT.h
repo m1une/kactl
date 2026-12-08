@@ -1,50 +1,98 @@
 /**
  * Author: miie
  * Date: 2026-11-05
- * Description: Static top tree for maintaining tree DP under vertex updates.
- * Takes a nonempty tree and a root (default 0). DP must define Data and
- * static rake(a, b) and compress(a, b) operations returning Data.
- * Call init(f) with the initial vertex data, then set(v, d) to update a
- * vertex and get() to obtain the aggregate for the whole tree.
+ * Description: Static top tree for vertex updates on a nonempty tree.
+ * DP supplies types Vertex, Path (a heavy path), Point (side branches)
+ * and operations vertex(Vertex) to Path, addEdge(Path) to Point,
+ * addVertex(Point, Vertex) to Path, rake(Point, Point) to Point,
+ * and compress(Path, Path) to Path. Compress takes the upper path first.
+ * Usage: StaticTopTree<DP> st(g, root); st.init(f); st.set(v, x); st.get();
+ * Time: $O(N\log N)$ build, $O(\log N)$ update, $O(1)$ get.
  */
 #pragma once
 
-template <class DP> struct StaticTopTree {
-    using G = vector<vector<int>>;
-    using Data = typename DP::Data;
-    int n, k;
-    G g;
-    vi s, q, L, R, C;
-    vector<Data> dp;
+template<class DP> struct StaticTopTree {
+	using Vertex = typename DP::Vertex;
+	using Path = typename DP::Path;
+	using Point = typename DP::Point;
 
-    StaticTopTree(const G& h, int root = 0): n(h.size()), k(n), g(h), s(n), q(n*2, -1), L(n*2), R(n*2), C(n*2), dp(n*2){
-        dfs(root, -1), path(root);
-    }
-    template<class F> void init(F f){
-        rep(i, 0, n) dp[i] = f(i);
-        rep(i, n, n*2-1) update(i);
-    }
-    void set(int v, const Data& d){
-        for(dp[v]=d; q[v]>=0;) v = q[v], update(v);
-    }
-    Data get() const { return dp[k-1]; }
+	StaticTopTree(vc<vi> g, int root = 0)
+		: g(move(g)), sub(this->g.size()), node(sub.size()),
+		  val(sub.size()) {
+		dfs(root,-1);
+		top = chain(root);
+		path.resize(sz(node)), point.resize(sz(node));
+	}
+	template<class F> void init(F f) {
+		rep(i,0,sz(val)) val[i] = f(i);
+		rep(i,0,sz(node)) pull(i);
+	}
+	void set(int v, const Vertex& x) {
+		val[v] = x;
+		for (; v != -1; v = node[v].par) pull(v);
+	}
+	const Path& get() const { return path[top]; }
+
 private:
-    void dfs(int v, int p){
-        g[v].erase(remove(all(g[v]), p), end(g[v])), s[v] = 1;
-        for(int& u:g[v]) if(dfs(u, v), s[v] += s[u], s[u] > s[g[v][0]]) swap(u, g[v][0]);
-    }
-    int add(int a, int b, int c){ return q[a] = q[b] = k, L[k] = a, R[k] = b, C[k] = c, k++; }
-    int build(vi& a, int c, int x, int y){
-        return y-x < 2 ? a[x] : add(build(a, c, x, (x+y)/2), build(a, c, (x+y)/2, y), c);
-    }
-    int path(int v){
-        vi a = {v};
-        for(int p=v; g[p].size(); p=g[p][0]){
-            vi b;
-            rep(i, 1, g[p].size()) b.push_back(path(g[p][i]));
-            a.push_back(b.empty() ? g[p][0] : add(g[p][0], build(b, 0, 0, b.size()), 0));
-        }
-        return build(a, 1, 0, a.size());
-    }
-    void update(int i){ dp[i] = C[i] ? DP::compress(dp[L[i]], dp[R[i]]) : DP::rake(dp[L[i]], dp[R[i]]); }
+	enum Kind { VERTEX, EDGE, ATTACH, RAKE, COMPRESS };
+	struct Node { int l, r, par, w; Kind kind; };
+	vc<vi> g;
+	vi sub;
+	vc<Node> node;
+	vc<Vertex> val;
+	vc<Path> path;
+	vc<Point> point;
+	int top;
+
+	void dfs(int v, int p) {
+		node[v] = {-1,-1,-1,1,VERTEX};
+		auto& ch = g[v];
+		ch.erase(remove(all(ch), p), ch.end());
+		sub[v] = 1;
+		for (int& u : ch) {
+			dfs(u,v);
+			sub[v] += sub[u];
+			if (sub[u] > sub[ch[0]]) swap(u,ch[0]);
+		}
+	}
+	int link(Kind k, int a, int b = -1) {
+		int i = sz(node), w = node[a].w;
+		node[a].par = i;
+		if (b != -1) node[b].par = i, w += node[b].w;
+		node.push_back({a,b,-1,w,k});
+		return i;
+	}
+	int merge(const vi& a, const vi& s, int l, int r, Kind k) {
+		if (l+1 == r) return a[l];
+		int h = s[l] + (s[r]-s[l])/2;
+		int m = int(lower_bound(s.begin()+l+1,s.begin()+r,h)
+		            -s.begin());
+		m = min(m,r-1);
+		return link(k,merge(a,s,l,m,k),merge(a,s,m,r,k));
+	}
+	int merge(const vi& a, Kind k) {
+		vi s(1,0);
+		for (int i : a) s.push_back(s.back()+node[i].w);
+		return merge(a,s,0,sz(a),k);
+	}
+	int chain(int v) {
+		vi a;
+		while (true) {
+			vi b;
+			rep(i,1,sz(g[v])) b.push_back(link(EDGE,chain(g[v][i])));
+			a.push_back(b.empty() ? v : link(ATTACH,merge(b,RAKE),v));
+			if (g[v].empty()) return merge(a,COMPRESS);
+			v = g[v][0];
+		}
+	}
+	void pull(int i) {
+		auto [a,b,p,w,k] = node[i];
+		switch (k) {
+		case VERTEX: path[i] = DP::vertex(val[i]); break;
+		case EDGE: point[i] = DP::addEdge(path[a]); break;
+		case ATTACH: path[i] = DP::addVertex(point[a],val[b]); break;
+		case RAKE: point[i] = DP::rake(point[a],point[b]); break;
+		case COMPRESS: path[i] = DP::compress(path[a],path[b]); break;
+		}
+	}
 };
