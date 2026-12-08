@@ -14,14 +14,13 @@ from math import isqrt
 # One integer: n = int(input())
 # Two integers: a, b = map(int, input().split())
 # An array: a = list(map(int, input().split()))
-# Loop: for i in range(n): ...  (0 <= i < n)
 # Output an array: print(*a)
+# rows = [list(map(int, input().split())) for _ in range(n)]
+# Use the pairs: for a, b in rows: ...
 # q, r = divmod(a, b); // rounds down: -7 // 3 == -3
 # a ** b is a power; pow(a, b, m) computes it modulo m.
 
 # QOJ 20710: read N, print the ceiling square root of N*B.
-if hasattr(sys, "set_int_max_str_digits"):
-    sys.set_int_max_str_digits(0)
-s = input().strip()
-b = 10 ** (len(s) + 1)
-print(isqrt(int(s) * b - 1) + 1)
+sys.set_int_max_str_digits(0)  # Allow huge decimal input/output
+s = input()
+print(isqrt(int(s) * 10 ** (len(s) + 1) - 1) + 1)
