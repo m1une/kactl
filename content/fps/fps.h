@@ -1,7 +1,8 @@
 /**
  * Author: miie
  * Date: 2026-11-26
- * Description: Formal power series over mint.
+ * Description: Formal power series over mint. inv requires a
+ * nonzero constant, log requires 1, and exp requires 0.
  * Time: $O(N \log N)$ for multiplication, inverse, logarithm and exponential.
  * Status: stress-tested
  */
@@ -17,6 +18,7 @@ struct FPS : vc<mint> {
 		return *this;
 	}
 	FPS& operator+=(mint r) {
+		if (empty()) resize(1);
 		(*this)[0] += r;
 		return *this;
 	}
@@ -47,6 +49,8 @@ struct FPS : vc<mint> {
 		return ret;
 	}
 	FPS inv(int n) const {
+		if (!n) return {};
+		assert(!empty());
 		FPS r(1, (*this)[0].inv());
 		for (int i=1; i<n; i<<=1)
 			r = (r*mint(2) - r*r*pre(i<<1)).pre(i<<1);
@@ -63,9 +67,12 @@ struct FPS : vc<mint> {
 		return r;
 	}
 	FPS log(int n) const {
+		if (!n) return {};
+		assert(!empty() && front() == 1);
 		return (diff() * inv(n-1)).pre(n-1).integral();
 	}
 	FPS exp(int n) const {
+		assert(empty() || front() == 0);
 		FPS r(1, 1);
 		for (int i=1; i<n; i<<=1) { r = (r * (pre(i<<1) + mint(1) - r.log(i<<1))).pre(i<<1); }
 		return r.pre(n);
