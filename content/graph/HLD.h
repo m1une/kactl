@@ -9,7 +9,7 @@
  * support commutative segtree modifications/queries on paths and subtrees.
  * Takes as input the full adjacency list. VALS\_EDGES being true means that
  * values are stored in the edges, as opposed to the nodes. All values
- * initialized to the segtree default. Root must be 0.
+ * initialized to 0. Root must be 0. Empty max queries return LLONG\_MIN.
  * Time: O((\log N)^2)
  * Status: stress-tested against old HLD
  */
@@ -18,13 +18,13 @@
 #include "../data-structures/LazySegmentTree.h"
 
 namespace hld_detail {
-int op(int a, int b) { return max(a, b); }
-int e() { return INT_MIN; }
-struct F { int a, b; };
-int mapping(F f, int x) { return x == e() && f.a ? e() : f.a * x + f.b; }
+ll op(ll a, ll b) { return max(a, b); }
+ll e() { return LLONG_MIN; }
+struct F { ll a, b; };
+ll mapping(F f, ll x) { return x == e() && f.a ? e() : f.a*x+f.b; }
 F composition(F f, F g) { return {f.a * g.a, f.a * g.b + f.b}; }
 F id() { return {1, 0}; }
-using Tree = LazySegTree<int, op, e, F, mapping, composition, id>;
+using Tree = LazySegTree<ll, op, e, F, mapping, composition, id>;
 }
 
 template <bool VALS_EDGES> struct HLD {
@@ -65,17 +65,17 @@ template <bool VALS_EDGES> struct HLD {
 		}
 		op(pos[u] + VALS_EDGES, pos[v] + 1);
 	}
-	void modifyPath(int u, int v, int val) {
+	void modifyPath(int u, int v, ll val) {
 		process(u, v, [&](int l, int r) { tree->apply(l, r, {1, val}); });
 	}
-	int queryPath(int u, int v) { // Modify depending on problem
-		int res = -1e9;
+	ll queryPath(int u, int v) {
+		ll res = hld_detail::e();
 		process(u, v, [&](int l, int r) {
 				res = max(res, tree->prod(l, r));
 		});
 		return res;
 	}
-	int querySubtree(int v) { // modifySubtree is similar
+	ll querySubtree(int v) { // modifySubtree is similar
 		return tree->prod(pos[v] + VALS_EDGES, pos[v] + siz[v]);
 	}
 };

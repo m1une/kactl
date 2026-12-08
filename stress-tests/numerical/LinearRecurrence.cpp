@@ -2,11 +2,13 @@
 
 #include "../../content/numerical/LinearRecurrence.h"
 
+using M = ModInt<5>;
+
 template<class F>
-void gen(vector<ll>& v, int at, F f) {
+void gen(vc<M>& v, int at, F f) {
 	if (at == sz(v)) f();
 	else {
-		rep(i,0,mod) {
+		rep(i,0,5) {
 			v[at] = i;
 			gen(v, at+1, f);
 		}
@@ -15,15 +17,15 @@ void gen(vector<ll>& v, int at, F f) {
 
 int main() {
 	rep(n,1,5) {
-		vector<ll> start(n);
-		vector<ll> coef(n);
+		vc<M> start(n);
+		vc<M> coef(n);
 		int size = 10*n + 3;
-		vector<ll> full(size);
+		vc<M> full(size);
 		gen(start,0,[&]() {
 			gen(coef,0,[&]() {
 				for(auto &x:full) x = 0;
 				rep(i,0,n) full[i] = start[i];
-				rep(i,n,size) rep(j,0,n) full[i] = (full[i] + coef[j] * full[i-1 - j]) % mod;
+				rep(i,n,size) rep(j,0,n) full[i] += coef[j] * full[i-1-j];
 	// rep(i,0,size) cerr << full[i] << ' '; cerr << endl;
 	// rep(i,0,n) cerr << coef[i] << ' '; cerr << endl;
 	// LinearRec lr(start, coef);

@@ -2,6 +2,7 @@
 *.aux
 *.log
 *.gch
+__pycache__/
 a.out
 header.tmp
 .vscode

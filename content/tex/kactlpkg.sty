@@ -12,6 +12,7 @@
 \ifPDFTeX
 \usepackage[utf8]{inputenc}             % Encoding UTF-8
 \fi
+\usepackage[T1]{fontenc}
 \usepackage{listings}                   % Source code listings
 \usepackage{fvextra}                    % Verbatim text with preserved line breaks
 \usepackage{framed}                     % Source code listings
@@ -53,11 +54,12 @@
 	\def\@unilogo{#3}
 }
 
+\newif\ifkactl@colors
 \newcommand{\enablecolors}{
-	\lstset{basicstyle=\footnotesize\ttfamily\color{mygreen}}
-	\lstset{commentstyle=\color{darkgray}\normalfont\itshape}
-	\lstset{keywordstyle=\color{myblue}}
-	\lstset{identifierstyle=\color{black}}
+	\kactl@colorstrue
+	\lstset{keywordstyle=\color{codeKeyword},stringstyle=\color{codeString},
+		identifierstyle=\color{codeIdentifier},
+		commentstyle=\normalfont\itshape\color{black!70}}
 }
 
 % Some default config
@@ -201,8 +203,12 @@
   \endgroup
 }
 
-\definecolor{mygreen}{HTML}{007000}
-\definecolor{myblue}{HTML}{0000dd}
+\definecolor{codeKeyword}{HTML}{254488}
+\definecolor{codeString}{HTML}{2C652F}
+\definecolor{codeIdentifier}{HTML}{095368}
+\definecolor{codeFunction}{HTML}{802A60}
+\definecolor{codeType}{HTML}{804818}
+\definecolor{codeMacro}{HTML}{A12F20}
 
 % Configure source code listings
 \lstset{language=C++}
@@ -212,13 +218,65 @@
 \lstset{tabsize=2}
 \lstset{showstringspaces=false}
 \lstset{breaklines=true}
-\lstset{basicstyle=\footnotesize\ttfamily}
+\lstset{basicstyle=\footnotesize\ttfamily\linespread{.95}\selectfont}
 \lstset{commentstyle=\normalfont\itshape}
 \lstset{literate={^}{\caret}{1} {~}{\tilde}{1} {\{}{\nicelbrace}{1} {\}}{\nicerbrace}{1}}
 \lstset{emptylines=*1}
 \lstset{inputencoding=utf8}
-\lstset{aboveskip=3pt}
-\lstset{belowskip=2pt}
+\lstset{aboveskip=1pt}
+\lstset{belowskip=1pt}
+
+% The preprocessor attaches a role to the next identifier in a listing.
+\let\kactl@role\@empty
+\newcommand{\kactlRole}[1]{%
+    \ifkactl@colors\gdef\kactl@role{\color{#1}}\fi}
+\lst@AddToHook{Output}{%
+    \ifx\kactl@role\@empty\else
+        \let\lst@thestyle\kactl@role
+        \global\let\kactl@role\@empty
+    \fi}
+\lst@AddToHook{InitVarsBOL}{\global\let\kactl@role\@empty}
+
+% Fit each source line horizontally while keeping its height and hash.
+\newbox\kactl@linebox
+\lst@Key{kactlfitlines}{false}[t]{\lstKV@SetIf{#1}\ifkactl@fitlines}
+\lst@AddToHook{Init}{%
+    \ifkactl@fitlines
+        \global\setbox\kactl@linebox=\box\voidb@x
+        \let\lst@OutputBox\kactl@collect
+    \fi}
+\def\kactl@collect#1{%
+    % The token's color scope ends before the full line is emitted.
+    \global\setbox\kactl@linebox=\hbox{%
+        \unhbox\kactl@linebox{\set@color\lst@alloverstyle{\box#1}}}}
+\newcommand{\kactlCJK}[1]{%
+    \setbox\z@=\hbox{\normalfont\footnotesize #1}%
+    \global\advance\lst@currlwidth\wd\z@
+    \kactl@collect\z@}
+\lst@AddToHook{EOL}{%
+    \ifkactl@fitlines\ifvoid\kactl@linebox\else
+        \ifdim\wd\kactl@linebox>\linewidth
+            \@tempdimb=\wd\kactl@linebox
+            \Gscale@div\@tempa\linewidth\@tempdimb
+            \scalebox{\@tempa}[1]{\box\kactl@linebox}%
+        \else
+            \box\kactl@linebox
+        \fi
+        \global\setbox\kactl@linebox=\box\voidb@x
+    \fi\fi}
+\lstdefinestyle{kactlcode}{breaklines=false,kactlfitlines=true,emptylines=9999}
+
+\newcommand{\kactlshowhash}[1]{%
+    \tiny\ttfamily\color{black!65}\csname kactlhash@#1\endcsname}
+\lstdefinestyle{prefixhashes}{style=kactlcode,numbers=right,
+    firstnumber=1,stepnumber=1,numbersep=2pt,numberstyle=\kactlshowhash,
+    xrightmargin=8pt}
+\newcommand{\kactlprefixhashes}[1]{%
+    \count@=0
+    \@for\kactlh:=#1\do{%
+        \advance\count@\@ne
+        \expandafter\edef\csname kactlhash@\the\count@\endcsname{\kactlh}}%
+}
 
 \lstdefinelanguage{raw}{} % Raw language, no keywords.
 

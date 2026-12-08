@@ -6,9 +6,9 @@
  * Description: Boost.Multiprecision を用いた多倍長数の使用例。
  * 可変長・固定長整数と、10進の多倍長浮動小数点数を扱う。
  */
-#include <bits/stdc++.h>
-#include <boost/multiprecision/cpp_int.hpp>
-#include <boost/multiprecision/cpp_dec_float.hpp>
+#include <bits/stdc++.h> /// keep-include
+#include <boost/multiprecision/cpp_int.hpp> /// keep-include
+#include <boost/multiprecision/cpp_dec_float.hpp> /// keep-include
 
 using namespace std;
 using namespace boost::multiprecision;

@@ -3,8 +3,10 @@
  * Date: 2009-10-26
  * License: CC0
  * Source: folklore
- * Description: Disjoint-set data structure.
- * Time: $O(\alpha(N))$
+ * Description: Path compression and union by size.
+ *  \texttt{merge} returns whether two components were joined.
+ * Usage: dsu uf(n); uf.merge(u, v); bool ok = uf.same(u, v);
+ * Time: O(\alpha(N)) amortized per operation.
  */
 #pragma once
 

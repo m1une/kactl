@@ -6,7 +6,23 @@
 
 import sys
 import getopt
+import io
+import keyword
+from pathlib import Path
+import re
 import subprocess
+import tokenize
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contest"))
+from hash import prefix_hashes
+
+try:
+    from tree_sitter import Language, Parser
+    import tree_sitter_cpp
+except ImportError:
+    CPP_PARSER = None
+else:
+    CPP_PARSER = Parser(Language(tree_sitter_cpp.language()))
 
 
 def escape(input):
@@ -58,6 +74,12 @@ COMMENT_TYPES = [
     ('"""', '"""'),
 ]
 
+PYTHON_TYPES = set('bool bytes dict float int list range set str tuple'.split())
+CPP_NAMES = {'identifier', 'field_identifier', 'type_identifier', 'namespace_identifier'}
+CPP_MACROS = {'preproc_def', 'preproc_function_def'}
+NAME = re.compile(rb'[A-Za-z_][A-Za-z_0-9]*')
+TEMPLATE = Path(__file__).resolve().parents[1] / 'contest' / 'template.cpp'
+
 def find_start_comment(source, start=None):
     first = (-1, -1, None)
     for s, e in COMMENT_TYPES:
@@ -66,6 +88,107 @@ def find_start_comment(source, start=None):
             first = (i, i + len(s), e)
 
     return first
+
+def cpp_name(node):
+    while node is not None and node.type not in CPP_NAMES:
+        if node.type == 'dependent_name':
+            node = node.named_child(0)
+        else:
+            node = node.child_by_field_name('name') or node.child_by_field_name('field')
+    return node
+
+def cpp_roles(source):
+    if CPP_PARSER is None:
+        return {}
+    pending = [CPP_PARSER.parse(source).root_node]
+    nodes = []
+    while pending:
+        node = pending.pop()
+        nodes.append(node)
+        pending.extend(node.named_children)
+
+    macros = set(re.findall(rb'^\s*#\s*define\s+([A-Za-z_]\w*)', TEMPLATE.read_bytes(), re.M))
+    for node in nodes:
+        if node.type in CPP_MACROS:
+            name = node.child_by_field_name('name')
+            if name is not None:
+                macros.add(name.text)
+
+    roles = {}
+    for node in nodes:
+        kind = node.type
+        if kind in {'primitive_type', 'type_identifier', 'auto'}:
+            roles[node.start_byte] = 'codeType'
+        elif kind == 'sized_type_specifier':
+            for word in re.finditer(rb'\b(?:signed|unsigned|short|long)\b', node.text):
+                roles[node.start_byte + word.start()] = 'codeType'
+        elif kind == 'function_declarator' or kind == 'call_expression':
+            if kind == 'function_declarator':
+                enclosing = node.parent
+                while enclosing and enclosing.type in {'pointer_declarator', 'reference_declarator'}:
+                    enclosing = enclosing.parent
+                if not enclosing or enclosing.type != 'function_definition':
+                    continue  # A declaration such as vector<int> a(n) is ambiguous in isolation.
+            field = 'declarator' if kind == 'function_declarator' else 'function'
+            name = cpp_name(node.child_by_field_name(field))
+            if name is not None and name.type != 'type_identifier':
+                roles[name.start_byte] = 'codeFunction'
+
+    for node in nodes:
+        if node.type in CPP_NAMES and node.text in macros:
+            roles[node.start_byte] = 'codeMacro'
+    return roles
+
+def python_roles(source):
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line.encode()))
+    tokens = [token for token in tokenize.generate_tokens(io.StringIO(source).readline)
+              if token.type in (tokenize.NAME, tokenize.OP, tokenize.STRING, tokenize.NUMBER)]
+    roles = {}
+    for token, nxt in zip(tokens, tokens[1:]):
+        name = token.string
+        if token.type == tokenize.NAME and (name in PYTHON_TYPES or nxt.string == '('):
+            if not keyword.iskeyword(name) and NAME.fullmatch(name.encode()):
+                row, col = token.start
+                offset = offsets[row - 1] + len(lines[row - 1][:col].encode())
+                roles[offset] = 'codeType' if name in PYTHON_TYPES else 'codeFunction'
+    return roles
+
+def mark_listing_roles(source, language):
+    data = source.encode()
+    if language == 'C++':
+        roles = cpp_roles(data)
+    elif language == 'Python':
+        roles = python_roles(source)
+    else:
+        return source, False
+    marked = []
+    start = 0
+    for offset, color in sorted(roles.items()):
+        if NAME.match(data, offset):
+            marked.extend((data[start:offset], rb'(*@\kactlRole{' + color.encode() + b'}@*)'))
+            start = offset
+    return b''.join(marked + [data[start:]]).decode(), bool(marked)
+
+def emit_listing(out, source, caption, language, hashes=None):
+    style = 'kactlcode'
+    if hashes:
+        out.append(r'\begingroup')
+        out.append(r'\kactlprefixhashes{%s}' % ','.join(h[:2] for h in hashes))
+        style = 'prefixhashes'
+    source, marked = mark_listing_roles(source, language)
+    # upLaTeX emits Japanese characters outside listings' token boxes.
+    # Route them into the same fitted line as the surrounding ASCII.
+    source, count = re.subn(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+",
+                            lambda m: r"(*@\kactlCJK{%s}@*)" % m[0], source)
+    extra = r", escapeinside={(*@}{@*)}" if marked or count else ''
+    out.append(r'\begin{lstlisting}[caption={%s}, language=%s, style=%s%s]' %
+               (pathescape(caption), language, style, extra))
+    out.extend((source, r'\end{lstlisting}'))
+    if hashes:
+        out.append(r'\endgroup')
 
 def processwithcomments(caption, instream, outstream, listingslang):
     knowncommands = ['Author', 'Date', 'Description', 'Source', 'Time', 'Memory', 'License', 'Status', 'Usage', 'Details']
@@ -145,14 +268,14 @@ def processwithcomments(caption, instream, outstream, listingslang):
         nsource = nsource.rstrip() + source[end:]
     nsource = nsource.strip()
 
-    if listingslang in ['C++', 'Java']:
-        hash_script = 'hash'
-        p = subprocess.Popen(['sh', 'content/contest/%s.sh' % hash_script], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8")
-        hsh, _ = p.communicate(nsource)
-        hsh = hsh.split(None, 1)[0]
-        hsh = hsh + ', '
-    else:
-        hsh = ''
+    hashes, hsh = None, ''
+    if not error and nsource and listingslang in ['C++', 'Java', 'Python']:
+        try:
+            hashes, hsh = prefix_hashes(nsource, listingslang == 'Python')
+            hsh += ', '
+        except (OSError, ValueError, subprocess.CalledProcessError,
+                SyntaxError, tokenize.TokenError):
+            error += "Could not hash source."
     # Produce output
     out = []
     if warning:
@@ -173,10 +296,7 @@ def processwithcomments(caption, instream, outstream, listingslang):
             out.append(r"\leftcaption{%s}" % pathescape(", ".join(includelist)))
         if nsource:
             out.append(r"\rightcaption{%s%d lines}" % (hsh, len(nsource.split("\n"))))
-        langstr = ", language="+listingslang
-        out.append(r"\begin{lstlisting}[caption={%s}%s]" % (pathescape(caption), langstr))
-        out.append(nsource)
-        out.append(r"\end{lstlisting}")
+        emit_listing(out, nsource, caption, listingslang, hashes)
 
     for line in out:
         print(line, file=outstream)
@@ -184,11 +304,14 @@ def processwithcomments(caption, instream, outstream, listingslang):
 def processraw(caption, instream, outstream, listingslang = 'raw'):
     try:
         source = instream.read().strip()
+        hashes, hsh = None, ''
+        if source and listingslang == 'C++':
+            hashes, hsh = prefix_hashes(source)
+            hsh += ', '
         addref(caption, outstream)
-        print(r"\rightcaption{%d lines}" % len(source.split("\n")), file=outstream)
-        print(r"\begin{lstlisting}[language=%s,caption={%s}]" % (listingslang, pathescape(caption)), file=outstream)
-        print(source, file=outstream)
-        print(r"\end{lstlisting}", file=outstream)
+        out = [r"\rightcaption{%s%d lines}" % (hsh, len(source.splitlines()))]
+        emit_listing(out, source, caption, listingslang, hashes)
+        print('\n'.join(out), file=outstream)
     except:
         print(r"\kactlerror{Could not read source.}", file=outstream)
 

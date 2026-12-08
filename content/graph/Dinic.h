@@ -3,8 +3,10 @@
  * Date: 2019-04-26
  * License: CC0
  * Source: https://cp-algorithms.com/graph/dinic.html
- * Description: Flow algorithm with complexity $O(VE\log U)$ where $U = \max |\text{cap}|$.
- * $O(\min(E^{1/2}, V^{2/3})E)$ if $U = 1$; $O(\sqrt{V}E)$ for bipartite matching.
+ * Description: Max flow with nonnegative capacities. After flow,
+ * leftOfMinCut gives residual reachability from the source.
+ * This is a min cut when the sink is unreachable.
+ * Time: $O(V^2 E)$, or $O(\sqrt{V}E)$ for bipartite matching.
  * Status: Tested on SPOJ FASTFLOW and SPOJ MATCHING, stress-tested
  */
 #pragma once
@@ -49,8 +51,8 @@ struct Dinic {
         }
         return 0;
     }
-    ll flow(int s, int t, ll lim = 1LL<<60) {
-        assert(s != t);
+    ll flow(int s, int t, ll lim = LLONG_MAX) {
+        assert(s != t && lim >= 0);
         ll f = 0, d;
         while(f < lim) {
             bfs(s);
@@ -58,6 +60,7 @@ struct Dinic {
             fill(all(iter), 0);
             while(f < lim && (d = dfs(s,t,lim-f))) f += d;
         }
+        if(f == lim) bfs(s);
         return f;
     }
     bool leftOfMinCut(int v) { return lvl[v] != 0; }

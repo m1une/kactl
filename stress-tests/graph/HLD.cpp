@@ -131,6 +131,11 @@ void testAgainstBrute(int n, int iters, int queries) {
 
 }
 int main() {
+	HLD<false> single(vector<vi>(1));
+	single.modifyPath(0, 0, INT_MIN);
+	assert(single.queryPath(0, 0) == INT_MIN);
+	single.modifyPath(0, 0, 3);
+	assert(single.queryPath(0, 0) == INT_MIN+3);
 	srand(2);
 	testAgainstBrute(5, 1000, 10000);
 	testAgainstBrute(1000, 100, 100);

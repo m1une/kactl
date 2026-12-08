@@ -4,4 +4,4 @@ echo "
 #include \"../content/contest/template.cpp\"
 #include \"../$FILE\"
 " >build/temp.cpp
-g++ -Wall -Wextra -Wfatal-errors -Wconversion -std=c++17 build/temp.cpp && rm a.out build/temp.cpp
+"${CXX:-g++}" -Wall -Wextra -Wfatal-errors -Wconversion -std=gnu++17 -fsyntax-only build/temp.cpp && rm build/temp.cpp

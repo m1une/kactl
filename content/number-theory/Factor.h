@@ -40,11 +40,6 @@
  *   from the start, and that can result in continual failures if all cycles
  *   have the same size for all prime factors. E.g. fixing f(x) = x^2 + 1 would
  *   loop infinitely for n = 352523 * 352817, where all cycles have size 821.
- * - we operate on residues in [i, n + i) which the multiplication formula is
- *   not designed to handle, but specifically squaring still turns out to work for small
- *   enough i. (With reference to the proof in modmul-proof.tex, the argument
- *   for "S is in [-c, 2c)" goes through unchanged, while S < 2^63 now follows
- *   from S < 2c and S = x^2 (mod c) together implying S < c + i^2.)
  */
 #pragma once
 
@@ -52,15 +47,11 @@
 
 ull pollard(ull n) {
 	ull x = 0, y = 0, t = 30, prd = 2, i = 1, q;
-	auto f = [&](ull x) {
-		ll ret = x * x - n * ull(1.L / n * x * x);
-		return ret + n * (ret < 0) - n * (ret >= (ll)n) + i;
-	};
+	auto f = [&](ull x) { return ull(((__uint128_t)x*x+i)%n); };
 	while (t++ % 40 || __gcd(prd, n) == 1) {
-		if (x == y) x = ++i, y = f(x);
+		if (x == y) x = ++i % n, y = f(x);
 		ull dif = max(x,y) - min(x,y);
-		ll ret = prd * dif - n * ull(1.L / n * prd * dif);
-		if ((q = ret + n * (ret < 0) - n * (ret >= (ll)n))) prd = q;
+		if ((q = modmul(prd,dif,n))) prd = q;
 		x = f(x), y = f(f(y));
 	}
 	return __gcd(prd, n);

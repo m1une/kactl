@@ -2,6 +2,7 @@ LATEXCMD = uplatex -shell-escape -interaction=nonstopmode -halt-on-error -output
 DVIPDFCMD = dvipdfmx
 export TEXINPUTS=.:content/tex/:
 export max_print_line = 1048576
+export KACTL_CPP ?= $(shell if cpp -P -fpreprocessed </dev/null >/dev/null 2>&1; then echo cpp; else echo cpp-16; fi)
 
 help:
 	@echo "This makefile builds KACTL (KTH Algorithm Competition Template Library)"
@@ -40,10 +41,10 @@ build:
 	mkdir -p build/
 
 test:
-	./doc/scripts/run-all.sh .
+	CXX="$(CXX)" ./doc/scripts/run-all.sh .
 
 test-compiles:
-	./doc/scripts/compile-all.sh .
+	CXX="$(CXX)" ./doc/scripts/compile-all.sh .
 
 test-session.pdf: content/test-session/test-session.tex content/test-session/chapter.tex | build
 	$(LATEXCMD) content/test-session/test-session.tex

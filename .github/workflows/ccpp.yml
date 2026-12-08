@@ -14,8 +14,13 @@ jobs:
 
     steps:
     - uses: actions/checkout@v2
-    - name: Install pdflatex
-      run: sudo apt-get install texlive-latex-base texlive-latex-recommended texlive-latex-extra
+    - name: Install LaTeX and Japanese typesetting
+      run: sudo apt-get update && sudo apt-get install -y texlive-latex-extra texlive-lang-japanese texlive-fonts-recommended texlive-fonts-extra
+    - name: Install C++ highlighting parser
+      run: |
+        python3 -m venv "$RUNNER_TEMP/kactl-python"
+        "$RUNNER_TEMP/kactl-python/bin/python" -m pip install -r content/tex/requirements.txt
+        echo "$RUNNER_TEMP/kactl-python/bin" >> "$GITHUB_PATH"
     - name: Build pdf
       run: make kactl
     - name: Run compiles

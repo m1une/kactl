@@ -3,9 +3,10 @@
  * Date: 2017-04-20
  * License: CC0
  * Source: own work
- * Description: Container where you can add lines of the form kx+m, and query maximum values at points x.
- *  Useful for dynamic programming (``convex hull trick'').
- * Time: O(\log N)
+ * Description: Max of integer lines $kx+m$, arbitrary add/query order.
+ *  For min, add $(-k,-m)$ and negate the result. Avoid \texttt{ll} overflow and require $x > -2^{63}+1$.
+ * Usage: LineContainer cht; cht.add(k, m); ll ans = cht.query(x);
+ * Time: O(\log N) amortized add, O(\log N) query.
  * Status: stress-tested
  */
 #pragma once
@@ -17,7 +18,6 @@ struct Line {
 };
 
 struct LineContainer : multiset<Line, less<>> {
-	// (for doubles, use inf = 1/.0, div(a,b) = a/b)
 	static const ll inf = LLONG_MAX;
 	ll div(ll a, ll b) { // floored division
 		return a / b - ((a ^ b) < 0 && a % b); }

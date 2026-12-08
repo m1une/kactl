@@ -3,7 +3,8 @@
  * Date: 2026-11-26
  * License: CC0
  * Source: KACTL NumberTheoreticTransform.h
- * Description: Number theoretic transform and convolution modulo 998244353.
+ * Description: NTT modulo 998244353. Transform length must be a
+ * power of two up to $2^{23}$, also the maximum convolution length.
  * Time: O(N \log N)
  * Status: stress-tested
  */
@@ -13,7 +14,10 @@
 
 constexpr int root = 62;
 void ntt(vc<mint>& a) {
-	int n = sz(a), L = 31 - __builtin_clz(n);
+	int n = sz(a);
+	if (n <= 1) return;
+	assert(!(n&(n-1)) && (mod-1)%n == 0);
+	int L = 31 - __builtin_clz(n);
 	static vc<mint> rt(2, 1);
 	for (static int k = 2, s = 2; k < n; k *= 2, s++) {
 		rt.resize(n);
@@ -32,7 +36,9 @@ void ntt(vc<mint>& a) {
 }
 vc<mint> convolution(const vc<mint>& a, const vc<mint>& b) {
 	if (a.empty() || b.empty()) return {};
-	int s = sz(a) + sz(b) - 1, B = 32 - __builtin_clz(s), n = 1 << B;
+	int s = sz(a) + sz(b) - 1;
+	assert(s <= (1<<23));
+	int n = s == 1 ? 1 : 1 << (32 - __builtin_clz(s-1));
 	mint inv = mint(n).inv();
 	vc<mint> L(a), R(b), out(n);
 	L.resize(n), R.resize(n);

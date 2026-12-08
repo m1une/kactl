@@ -4,18 +4,16 @@
 #include "../../content/graph/Dinic.h"
 #include "../../content/graph/EdmondsKarp.h"
 
-// Bump allocator, to speed the test up and get rid of malloc performance noise
-static char buf[1 << 23];
-static size_t bufi = sizeof buf;
-void* operator new(size_t s) {
-	assert(s < bufi);
-	return (void*)&buf[bufi -= s];
-}
-void operator delete(void*) {}
-
 int main() {
+	Dinic limit(2);
+	limit.addEdge(0, 1, 1);
+	assert(limit.flow(0, 1, 0) == 0 && limit.leftOfMinCut(1));
+	assert(limit.flow(0, 1, 1) == 1 && !limit.leftOfMinCut(1));
+	Dinic wide(2);
+	wide.addEdge(0, 1, LLONG_MAX);
+	assert(wide.flow(0, 1) == LLONG_MAX && !wide.leftOfMinCut(1));
+
 	rep(it,0,500000) {
-		bufi = sizeof buf;
 		int n = 2 + rand() % 10;
 		int s = rand() % n;
 		int t = rand() % (n - 1);
@@ -31,7 +29,8 @@ int main() {
 			int c = rand() % 4;
 			int d = rand() % 4 == 0 ? rand() % 3 + 1 : 0;
 			pr.addEdge(a, b, c, d);
-			dinic.addEdge(a, b, c, d);
+			dinic.addEdge(a, b, c);
+			if (d) dinic.addEdge(b, a, d);
 			ek[a][b] += c;
 			ek[b][a] += d;
 		}
@@ -40,7 +39,7 @@ int main() {
 		ll flow = pr.calc(s, t);
 
 		// PushRelabel matches Dinic
-		ll dinicFlow = dinic.calc(s, t);
+		ll dinicFlow = dinic.flow(s, t);
 		assert(flow == dinicFlow);
 
 		// PushRelabel matches EdmondsKarp
@@ -60,10 +59,11 @@ int main() {
 
 		// Conservation of flow for Dinic
 		vector<ll> dinicFlows(n);
-		rep(i,0,n) for(auto &e: dinic.adj[i]) {
-			assert(e.flow() <= e.oc);
-			dinicFlows[i] += e.flow();
-			dinicFlows[e.to] -= e.flow();
+		for (auto [u,i] : dinic.pos) {
+			auto e = dinic.g[u][i];
+			ll f = dinic.g[e.to][e.rev].cap;
+			dinicFlows[u] += f;
+			dinicFlows[e.to] -= f;
 		}
 		assert(flows == dinicFlows);
 

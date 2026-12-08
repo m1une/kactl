@@ -4,4 +4,9 @@
 \kactlimport[-l sh]{.bashrc}
 % \kactlimport[-l raw]{.vimrc}
 \kactlimport[-l raw]{hash.sh}
+{\footnotesize
+C++ ライブラリの右端の2桁は、その行までの累積ハッシュ。
+照合したい行より後ろを \texttt{//} で一時的にコメントアウトする。\par
+\mbox{\texttt{source hash.sh \textless{} typed.cpp}}\par
+出力の先頭2桁を、照合した行の右端と比べる。\par}
 \kactlimport[-l text]{troubleshoot.txt}

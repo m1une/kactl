@@ -2,18 +2,24 @@
 DIR=${1:-.}
 
 # use a precompiled header for the template to improve perf
-g++ -Wall -Wfatal-errors -Wconversion -std=c++17 -O2 $DIR/stress-tests/utilities/template.h
-trap "rm -f $DIR/stress-tests/utilities/template.h.gch" EXIT
+"${CXX:-g++}" -Wall -Wfatal-errors -Wconversion -std=gnu++17 -O2 "$DIR/stress-tests/utilities/template.h" || exit 1
+test_dir=$(mktemp -d "${TMPDIR:-/tmp}/kactl-tests.XXXXXXXX") || exit 1
+trap 'rm -f "$DIR/stress-tests/utilities/template.h.gch" "$test_dir"/test-*; rmdir "$test_dir"' EXIT
 
 tests="$(find $DIR/stress-tests -name '*.cpp')"
 declare -i pass=0
 declare -i fail=0
 failTests=""
-ulimit -s 524288 # For 2-sat test
+ulimit -s 524288 2>/dev/null || ulimit -s "$(ulimit -Hs)"
 for test in $tests; do
     echo "$(basename $test): "
-    start=`date +%s.%N`
-    g++ -Wall -Wfatal-errors -Wconversion -std=c++17 -O2 $test && ./a.out
+    start=$SECONDS
+    link_flags=()
+    if [[ $(uname -s) == Darwin && $(basename "$test") == 2sat.cpp ]]; then
+        link_flags=(-Wl,-stack_size,0x4000000)
+    fi
+    out="$test_dir/test-$((pass+fail))"
+    "${CXX:-g++}" -Wall -Wfatal-errors -Wconversion -std=gnu++17 -O2 "${link_flags[@]}" "$test" -o "$out" && "$out"
     retCode=$?
     if (($retCode != 0)); then
         echo "Failed with $retCode"
@@ -22,10 +28,9 @@ for test in $tests; do
     else
         pass+=1
     fi
-    end=`date +%s.%N`
-    runtime=$( echo "$end - $start" | bc -l )
+    runtime=$((SECONDS - start))
     echo "Took $runtime seconds"
-    rm -f a.out
+    rm -f "$out"
     echo
 done
 echo "$pass/$(($pass+$fail)) tests passed"

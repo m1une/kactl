@@ -4,6 +4,9 @@ template<class T> using vc = vector<T>;
 #include "../../content/fps/fps.h"
 
 int main() {
+	assert((FPS{} + 1)[0] == 1);
+	assert(FPS{}.inv(0).empty() && FPS{}.log(0).empty());
+	assert(FPS{}.exp(3) == (vc<mint>{1, 0, 0}));
 	FPS a{1, 2}, b{3, 4, 5};
 	assert(&((a += b) -= b) == &a);
 	assert(a[0].x == 1 && a[1].x == 2 && a[2].x == 0);

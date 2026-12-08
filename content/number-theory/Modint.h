@@ -1,44 +1,43 @@
 /**
  * Author: miie
  * Date: 2026-10-08
- * Description: Modular integer arithmetic modulo the prime constant
- * $\texttt{mod}$. Supports the four arithmetic operations and powers.
+ * Description: Modular arithmetic. Use mint for 998244353
+ * or ModInt<P> for another prime P. Invert only nonzero values.
  * Time: $O(1)$ per arithmetic operation, $O(\log b)$ for pow(b) and inv().
  * Status: Unit-tested
  */
 #pragma once
 
 constexpr int mod = 998244353;
-struct mint {
+template<int P> struct ModInt {
 	int x;
-	mint(ll x_ = 0) : x(int(x_ % mod)) {
-		if (x < 0) x += mod;
+	ModInt(ll a = 0) : x(int(a % P)) {
+		if (x < 0) x += P;
 	}
-	mint operator-() const {
-		auto res = *this;
-		res.x = (x ? mod - x : 0);
-		return res;
-	}
-	mint& operator+=(mint r) {
-		if ((x += r.x) >= mod) x -= mod;
+	ModInt operator-() const { return ModInt(x ? P-x : 0); }
+	bool operator==(ModInt r) const { return x == r.x; }
+	bool operator!=(ModInt r) const { return x != r.x; }
+	ModInt& operator+=(ModInt r) {
+		if (x >= P-r.x) x -= P-r.x;
+		else x += r.x;
 		return *this;
 	}
-	mint& operator-=(mint r) {
-		if ((x -= r.x) < 0) x += mod;
+	ModInt& operator-=(ModInt r) {
+		if ((x -= r.x) < 0) x += P;
 		return *this;
 	}
-	mint& operator*=(mint r) {
-		x = int(1LL * x * r.x % mod);
+	ModInt& operator*=(ModInt r) {
+		x = int(1LL*x*r.x % P);
 		return *this;
 	}
-	mint& operator/=(mint r) { return *this *= r.inv(); }
-	friend mint operator+(mint a, mint b) { return a += b; }
-	friend mint operator-(mint a, mint b) { return a -= b; }
-	friend mint operator*(mint a, mint b) { return a *= b; }
-	friend mint operator/(mint a, mint b) { return a /= b; }
-	mint inv() const { return pow(mod - 2); }
-	mint pow(ll b) const {
-		mint a = *this, c = 1;
+	ModInt& operator/=(ModInt r) { return *this *= r.inv(); }
+	friend ModInt operator+(ModInt a, ModInt b) { return a+=b; }
+	friend ModInt operator-(ModInt a, ModInt b) { return a-=b; }
+	friend ModInt operator*(ModInt a, ModInt b) { return a*=b; }
+	friend ModInt operator/(ModInt a, ModInt b) { return a/=b; }
+	ModInt inv() const { assert(x); return pow(P-2); }
+	ModInt pow(ll b) const {
+		ModInt a = *this, c = 1;
 		while (b) {
 			if (b & 1) c *= a;
 			a *= a;
@@ -47,3 +46,4 @@ struct mint {
 		return c;
 	}
 };
+using mint = ModInt<mod>;

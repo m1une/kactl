@@ -2,8 +2,7 @@
  * Author: miie
  * Date: 2026-12-02
  * License: CC0
- * Description: ストレステストで使うランダム生成の例。
- * シードを固定する場合はeinge(42) のように指定。
+ * Description: 乱数生成例。固定シードは \texttt{engine.seed(42)}。
  */
 #pragma once
 
@@ -12,9 +11,7 @@ std::mt19937 engine(seed());
 
 vc<pair<int, int>> rand_tree(int n) {
 	vc<pair<int, int>> ret;
-	rep(i, 1, n) {
-		ret.emplace_back(engine()%i+1, i+1);
-	}
+	rep(i, 1, n) ret.emplace_back(engine()%i+1, i+1);
 	return ret;
 }
 
@@ -25,10 +22,9 @@ vc<pair<int, int>> rand_graph(int n, int m) {
 	uniform_int_distribution<int> dist(1, n);
 	while(sz(es) < m) {
 		int u = dist(engine), v = dist(engine);
-		if(u != v && !g[u][v]) {
-			es.emplace_back(u, v);
-			g[u][v] = g[v][u] = true;
-		}
+		if (u == v || g[u][v]) continue;
+		es.emplace_back(u, v);
+		g[u][v] = g[v][u] = true;
 	}
 	return es;
 }
@@ -40,7 +36,4 @@ vi rand_vec(int n, int lo, int hi) {
 	return ret;
 }
 
-vi shuffle_example(vi a) {
-	shuffle(all(a), engine);
-	return a;
-}
+vi shuffle_example(vi a) { shuffle(all(a), engine); return a; }
