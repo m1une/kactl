@@ -15,7 +15,7 @@ jobs:
     steps:
     - uses: actions/checkout@v2
     - name: Install LaTeX and Japanese typesetting
-      run: sudo apt-get update && sudo apt-get install -y texlive-latex-extra texlive-lang-japanese texlive-fonts-recommended
+      run: sudo apt-get update && sudo apt-get install -y texlive-latex-extra texlive-lang-japanese texlive-fonts-recommended texlive-fonts-extra
     - name: Build pdf
       run: make kactl
     - name: Run compiles
