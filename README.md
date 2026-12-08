@@ -44,6 +44,8 @@ hashing ignores whitespace and comments.
   run `python3 content/contest/hash.py typed.cpp`.
   If the GNU preprocessor is installed under a different name, set
   `KACTL_CPP` (for example, `KACTL_CPP=cpp-16`).
+  Python files use token hashes that track indentation blocks. Run
+  `python3 content/contest/hash.py typed.py` or pass `--python` for stdin.
 
 ## Coding style
 

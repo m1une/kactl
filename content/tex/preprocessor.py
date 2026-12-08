@@ -8,6 +8,7 @@ import sys
 import getopt
 from pathlib import Path
 import subprocess
+import tokenize
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contest"))
 from hash import prefix_hashes
@@ -162,12 +163,13 @@ def processwithcomments(caption, instream, outstream, listingslang):
     nsource = nsource.strip()
 
     hashes, hsh = None, ''
-    if not error and nsource and listingslang in ['C++', 'Java']:
+    if not error and nsource and listingslang in ['C++', 'Java', 'Python']:
         try:
-            hashes, hsh = prefix_hashes(nsource)
+            hashes, hsh = prefix_hashes(nsource, listingslang == 'Python')
             hsh += ', '
-        except (OSError, ValueError, subprocess.CalledProcessError):
-            error += "Could not hash source. Check KACTL CPP."
+        except (OSError, ValueError, subprocess.CalledProcessError,
+                SyntaxError, tokenize.TokenError):
+            error += "Could not hash source."
     # Produce output
     out = []
     if warning:
