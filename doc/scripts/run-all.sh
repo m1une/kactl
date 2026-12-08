@@ -3,7 +3,8 @@ DIR=${1:-.}
 
 # use a precompiled header for the template to improve perf
 "${CXX:-g++}" -Wall -Wfatal-errors -Wconversion -std=gnu++17 -O2 "$DIR/stress-tests/utilities/template.h" || exit 1
-trap "rm -f $DIR/stress-tests/utilities/template.h.gch" EXIT
+test_dir=$(mktemp -d "${TMPDIR:-/tmp}/kactl-tests.XXXXXXXX") || exit 1
+trap 'rm -f "$DIR/stress-tests/utilities/template.h.gch" "$test_dir"/test-*; rmdir "$test_dir"' EXIT
 
 tests="$(find $DIR/stress-tests -name '*.cpp')"
 declare -i pass=0
@@ -17,7 +18,8 @@ for test in $tests; do
     if [[ $(uname -s) == Darwin && $(basename "$test") == 2sat.cpp ]]; then
         link_flags=(-Wl,-stack_size,0x4000000)
     fi
-    "${CXX:-g++}" -Wall -Wfatal-errors -Wconversion -std=gnu++17 -O2 "${link_flags[@]}" "$test" && ./a.out
+    out="$test_dir/test-$((pass+fail))"
+    "${CXX:-g++}" -Wall -Wfatal-errors -Wconversion -std=gnu++17 -O2 "${link_flags[@]}" "$test" -o "$out" && "$out"
     retCode=$?
     if (($retCode != 0)); then
         echo "Failed with $retCode"
@@ -28,7 +30,7 @@ for test in $tests; do
     fi
     runtime=$((SECONDS - start))
     echo "Took $runtime seconds"
-    rm -f a.out
+    rm -f "$out"
     echo
 done
 echo "$pass/$(($pass+$fail)) tests passed"
