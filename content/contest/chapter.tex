@@ -5,8 +5,8 @@
 % \kactlimport[-l raw]{.vimrc}
 \kactlimport[-l raw]{hash.sh}
 {\footnotesize
-C++ ライブラリの右端の2桁は、掲載コードの先頭からその行までの照合値。
-コードを \texttt{typed.cpp} に入力し、10行目を確認するなら次を実行する。\par
-\mbox{\texttt{head -n 10 typed.cpp | sh hash.sh}}\par
-出力の先頭2桁を、紙面の10行目の右端と比べる。\par}
+C++ ライブラリの右端の2桁は、その行までの累積ハッシュ。
+照合したい行より後ろを \texttt{//} で一時的にコメントアウトする。\par
+\mbox{\texttt{source hash.sh \textless{} typed.cpp}}\par
+出力の先頭2桁を、照合した行の右端と比べる。\par}
 \kactlimport[-l text]{troubleshoot.txt}
