@@ -63,13 +63,9 @@ void compare2() {
 int main() {
 	compare(); compare2();
 	assert(modsum((ll)1e18, 1, 2, 3) == (ll)1e18);
-	rep(i,0,50) {
-		ll t = (ll)rand() << 3;
-		ll c = (ll)rand() << 2;
-		ll k = (ll)rand() << 2;
-		ll m = (ll)rand() >> 2;
-		assert(abs(modsum(t, c, k, m) / ((long double)m/2 * t) - 1)<1e-5);
-	}
+	ll m = LLONG_MAX, k = m-1;
+	assert(modsum(3, 2, k, m) == 3);
+	assert(modsum(1, -1, 0, m) == m-1);
 	cout<<"Tests passed!"<<endl;
 	return 0;
 }
