@@ -16,6 +16,14 @@ import tokenize
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "contest"))
 from hash import prefix_hashes
 
+try:
+    from tree_sitter import Language, Parser
+    import tree_sitter_cpp
+except ImportError:
+    CPP_PARSER = None
+else:
+    CPP_PARSER = Parser(Language(tree_sitter_cpp.language()))
+
 
 def escape(input):
     input = input.replace('<', r'\ensuremath{<}')
@@ -66,26 +74,11 @@ COMMENT_TYPES = [
     ('"""', '"""'),
 ]
 
-CXX_IDENTIFIER = r'[A-Za-z_][A-Za-z_0-9]*'
-CXX_NON_CODE = re.compile(
-    r'//(?:\\\n|[^\n])*|/\*[\s\S]*?\*/|'
-    r'R"([^ ()\\\t\r\n]{0,16})\([\s\S]*?\)\1"|'
-    r'"(?:\\[\s\S]|[^"\\])*"|'
-    r"(?<!\w)(?:u8|[LuU])?'(?:\\[\s\S]|[^'\\])*'"
-)
-CXX_TYPES = set('''
-    auto bool char double float int long short signed unsigned void
-    int32_t int64_t size_t uint32_t uint64_t __int128_t __uint128_t
-    array bitset deque list map multiset pair priority_queue queue set
-    stack string string_view tuple unordered_map unordered_set vector
-    ll pii vc vi vll
-'''.split())
-CXX_CONTROL = set('''
-    alignas alignof catch constexpr decltype delete for if new noexcept
-    operator requires return sizeof static_assert switch throw typeid while
-    const_cast dynamic_cast reinterpret_cast static_cast
-'''.split())
 PYTHON_TYPES = set('bool bytes dict float int list range set str tuple'.split())
+CPP_NAMES = {'identifier', 'field_identifier', 'type_identifier', 'namespace_identifier'}
+CPP_MACROS = {'preproc_def', 'preproc_function_def'}
+NAME = re.compile(rb'[A-Za-z_][A-Za-z_0-9]*')
+TEMPLATE = Path(__file__).resolve().parents[1] / 'contest' / 'template.cpp'
 
 def find_start_comment(source, start=None):
     first = (-1, -1, None)
@@ -96,27 +89,88 @@ def find_start_comment(source, start=None):
 
     return first
 
-def listing_roles(source, language):
+def cpp_name(node):
+    while node is not None and node.type not in CPP_NAMES:
+        if node.type == 'dependent_name':
+            node = node.named_child(0)
+        else:
+            node = node.child_by_field_name('name') or node.child_by_field_name('field')
+    return node
+
+def cpp_roles(source):
+    if CPP_PARSER is None:
+        return {}
+    pending = [CPP_PARSER.parse(source).root_node]
+    nodes = []
+    while pending:
+        node = pending.pop()
+        nodes.append(node)
+        pending.extend(node.named_children)
+
+    macros = set(re.findall(rb'^\s*#\s*define\s+([A-Za-z_]\w*)', TEMPLATE.read_bytes(), re.M))
+    for node in nodes:
+        if node.type in CPP_MACROS:
+            name = node.child_by_field_name('name')
+            if name is not None:
+                macros.add(name.text)
+
+    roles = {}
+    for node in nodes:
+        kind = node.type
+        if kind in {'primitive_type', 'type_identifier', 'auto'}:
+            roles[node.start_byte] = 'codeType'
+        elif kind == 'sized_type_specifier':
+            for word in re.finditer(rb'\b(?:signed|unsigned|short|long)\b', node.text):
+                roles[node.start_byte + word.start()] = 'codeType'
+        elif kind == 'function_declarator' or kind == 'call_expression':
+            if kind == 'function_declarator':
+                enclosing = node.parent
+                while enclosing and enclosing.type in {'pointer_declarator', 'reference_declarator'}:
+                    enclosing = enclosing.parent
+                if not enclosing or enclosing.type != 'function_definition':
+                    continue  # A declaration such as vector<int> a(n) is ambiguous in isolation.
+            field = 'declarator' if kind == 'function_declarator' else 'function'
+            name = cpp_name(node.child_by_field_name(field))
+            if name is not None and name.type != 'type_identifier':
+                roles[name.start_byte] = 'codeFunction'
+
+    for node in nodes:
+        if node.type in CPP_NAMES and node.text in macros:
+            roles[node.start_byte] = 'codeMacro'
+    return roles
+
+def python_roles(source):
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line.encode()))
+    tokens = [token for token in tokenize.generate_tokens(io.StringIO(source).readline)
+              if token.type in (tokenize.NAME, tokenize.OP, tokenize.STRING, tokenize.NUMBER)]
+    roles = {}
+    for token, nxt in zip(tokens, tokens[1:]):
+        name = token.string
+        if token.type == tokenize.NAME and (name in PYTHON_TYPES or nxt.string == '('):
+            if not keyword.iskeyword(name) and NAME.fullmatch(name.encode()):
+                row, col = token.start
+                offset = offsets[row - 1] + len(lines[row - 1][:col].encode())
+                roles[offset] = 'codeType' if name in PYTHON_TYPES else 'codeFunction'
+    return roles
+
+def mark_listing_roles(source, language):
+    data = source.encode()
     if language == 'C++':
-        code = CXX_NON_CODE.sub(' ', source)
-        matches = re.findall(
-            rf'\b(?:class|struct|union|enum(?:\s+class)?)\s+({CXX_IDENTIFIER})'
-            rf'|\busing\s+({CXX_IDENTIFIER})\s*='
-            rf'|\btypedef\s+[^;{{}}\n]*\b({CXX_IDENTIFIER})\s*;', code)
-        types = CXX_TYPES | {name for match in matches for name in match if name}
-        calls = set(re.findall(
-            rf'\b({CXX_IDENTIFIER})(?:<[A-Za-z_0-9:\s,*&]+>)?\s*\(', code))
-        return calls - types - CXX_CONTROL, types
-    if language == 'Python':
-        tokens = [token for token in tokenize.generate_tokens(io.StringIO(source).readline)
-                  if token.type in (tokenize.NAME, tokenize.OP, tokenize.STRING, tokenize.NUMBER)]
-        types = PYTHON_TYPES | {nxt.string for token, nxt in zip(tokens, tokens[1:])
-                               if token.string == 'class' and re.fullmatch(CXX_IDENTIFIER, nxt.string)}
-        calls = {token.string for token, nxt in zip(tokens, tokens[1:])
-                 if token.type == tokenize.NAME and nxt.string == '('
-                 and not keyword.iskeyword(token.string) and re.fullmatch(CXX_IDENTIFIER, token.string)}
-        return calls - types, types
-    return set(), set()
+        roles = cpp_roles(data)
+    elif language == 'Python':
+        roles = python_roles(source)
+    else:
+        return source, False
+    marked = []
+    start = 0
+    for offset, color in sorted(roles.items()):
+        if NAME.match(data, offset):
+            marked.extend((data[start:offset], rb'(*@\kactlRole{' + color.encode() + b'}@*)'))
+            start = offset
+    return b''.join(marked + [data[start:]]).decode(), bool(marked)
 
 def emit_listing(out, source, caption, language, hashes=None):
     style = 'kactlcode'
@@ -124,17 +178,12 @@ def emit_listing(out, source, caption, language, hashes=None):
         out.append(r'\begingroup')
         out.append(r'\kactlprefixhashes{%s}' % ','.join(h[:2] for h in hashes))
         style = 'prefixhashes'
-    functions, types = listing_roles(source, language)
-    extra = ''
-    for group, names in enumerate((functions, types), 1):
-        if names:
-            extra += ', emph={[%d]{%s}}' % (group, ','.join(sorted(names)))
+    source, marked = mark_listing_roles(source, language)
     # upLaTeX emits Japanese characters outside listings' token boxes.
     # Route them into the same fitted line as the surrounding ASCII.
     source, count = re.subn(r"[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]+",
                             lambda m: r"(*@\kactlCJK{%s}@*)" % m[0], source)
-    if count:
-        extra += r", escapeinside={(*@}{@*)}"
+    extra = r", escapeinside={(*@}{@*)}" if marked or count else ''
     out.append(r'\begin{lstlisting}[caption={%s}, language=%s, style=%s%s]' %
                (pathescape(caption), language, style, extra))
     out.extend((source, r'\end{lstlisting}'))

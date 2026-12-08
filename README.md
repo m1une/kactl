@@ -30,6 +30,8 @@ The algorithms that are not included in the pdf are left commented out in `chapt
 
 To build KACTL, type `make kactl` (or `make fast`) on a \*nix machine -- this will update `kactl.pdf`.
 (Windows might work as well, but is not tested.) `doc/README` has a few more notes about this.
+For C++ function, type, and macro highlighting, install `content/tex/requirements.txt`
+with `python3 -m pip install -r content/tex/requirements.txt` in the Python environment used for the build.
 
 Tips:
 1. Check out what's excluded by default by running `make showexcluded`.

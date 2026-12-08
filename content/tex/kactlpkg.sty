@@ -54,10 +54,11 @@
 	\def\@unilogo{#3}
 }
 
+\newif\ifkactl@colors
 \newcommand{\enablecolors}{
+	\kactl@colorstrue
 	\lstset{keywordstyle=\color{codeKeyword},stringstyle=\color{codeString},
-		identifierstyle=\color{codeIdentifier},emphstyle={[1]\color{codeFunction}},
-		emphstyle={[2]\color{codeType}},
+		identifierstyle=\color{codeIdentifier},
 		commentstyle=\normalfont\itshape\color{black!70}}
 }
 
@@ -207,6 +208,7 @@
 \definecolor{codeIdentifier}{HTML}{095368}
 \definecolor{codeFunction}{HTML}{802A60}
 \definecolor{codeType}{HTML}{804818}
+\definecolor{codeMacro}{HTML}{A12F20}
 
 % Configure source code listings
 \lstset{language=C++}
@@ -223,6 +225,17 @@
 \lstset{inputencoding=utf8}
 \lstset{aboveskip=1pt}
 \lstset{belowskip=1pt}
+
+% The preprocessor attaches a role to the next identifier in a listing.
+\let\kactl@role\@empty
+\newcommand{\kactlRole}[1]{%
+    \ifkactl@colors\gdef\kactl@role{\color{#1}}\fi}
+\lst@AddToHook{Output}{%
+    \ifx\kactl@role\@empty\else
+        \let\lst@thestyle\kactl@role
+        \global\let\kactl@role\@empty
+    \fi}
+\lst@AddToHook{InitVarsBOL}{\global\let\kactl@role\@empty}
 
 % Fit each source line horizontally while keeping its height and hash.
 \newbox\kactl@linebox
