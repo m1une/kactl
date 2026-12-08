@@ -2,7 +2,7 @@
  * Author: Informatical KU B-flow
  * License: CC0
  * Description: Intersects the closed left sides of directed lines with
- * the square $[-b,b]^2$. Each pair gives two distinct points on a line.
+ * the square $[-b,b]^2$, for positive b. Each line has two distinct points.
  * Returns CCW vertices or an empty vector for zero area.
  * Choose b and eps for the coordinate scale.
  * Time: $O(N\log N)$

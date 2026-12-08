@@ -1,5 +1,6 @@
 #include "../utilities/template.h"
 #include "../../content/geometry/HalfPlaneIntersection.h"
+#include "../../content/geometry/HalfPlaneIntersectionFull.h"
 
 long double area(const vc<HP>& p) {
 	long double sum = 0;
@@ -20,9 +21,35 @@ vc<HP> clip(const vc<HP>& poly, HP a, HP b) {
 int main() {
 	assert(area(halfPlaneIntersection({},10)) == 400);
 	using L = pair<HP,HP>;
+	auto full = [](vc<L> h) { return halfPlaneIntersectionFull(h,10); };
+	assert(area(full({})) == 400);
+	vc<L> diagonal{{HP(-1,-1),HP(1,1)},{HP(2,2),HP(0,0)}};
+	auto seg = full(diagonal);
+	sort(all(seg));
+	assert((seg == vc<HP>{HP(-10,-10),HP(10,10)}));
+	assert(halfPlaneIntersection(diagonal,10).empty());
+	assert((full({{HP(0,0),HP(1,0)},{HP(0,0),HP(0,-1)},
+	              {HP(1,-1),HP(-1,1)}}) == vc<HP>{HP(0,0)}));
+	assert(full({{HP(0,0),HP(0,1)},{HP(1,1),HP(1,0)}}).empty());
+	assert((full({{HP(9,11),HP(10,10)}}) == vc<HP>{HP(10,10)}));
 	assert(halfPlaneIntersection({L{HP(0,0),HP(0,1)},
 	                               L{HP(1,1),HP(1,0)}},10).empty());
 	mt19937 rng(77);
+	rep(it,0,1000) {
+		HP a(int(rng()%5)-2,int(rng()%5)-2);
+		HP d(int(rng()%7)-3,int(rng()%7)-3);
+		if (d == HP()) continue;
+		int k = int(rng()%4)-1;
+		HP b = a+d*k, v = d.perp();
+		vc<L> h{{a,a+d},{a+d,a},{a,a-v},{b,b+v}};
+		shuffle(all(h),rng);
+		auto q = full(h);
+		assert(sz(q) == (k < 0 ? 0 : k == 0 ? 1 : 2));
+		if (k >= 0)
+			assert(any_of(all(q),[&](HP v) { return (v-a).dist() < 1e-9; }));
+		if (k > 0)
+			assert(any_of(all(q),[&](HP v) { return (v-b).dist() < 1e-9; }));
+	}
 	rep(it,0,30000) {
 		vc<HP> p{HP(-10,-10),HP(10,-10),HP(10,10),HP(-10,10)};
 		vc<L> h;
@@ -35,9 +62,10 @@ int main() {
 			h.emplace_back(a,b);
 			p = clip(p,a,b);
 		}
-		auto q = halfPlaneIntersection(h,10);
-		assert(abs(area(p)-area(q)) < 1e-8L);
-		for (HP v : q) for (auto [a,b] : h)
-			assert(a.cross(b,v) >= -1e-8L);
+		for (auto q : {halfPlaneIntersection(h,10),full(h)}) {
+			assert(abs(area(p)-area(q)) < 1e-8L);
+			for (HP v : q) for (auto [a,b] : h)
+				assert(a.cross(b,v) >= -1e-8L);
+		}
 	}
 }
